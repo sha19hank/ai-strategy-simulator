@@ -4,7 +4,7 @@ Shows baseline market → run simulation → agent representation
 """
 import streamlit as st
 import plotly.graph_objects as go
-from dashboard.utils.styling import COLORS, get_chart_layout
+from version1.dashboard.utils.styling import COLORS, get_chart_layout
 
 def render_baseline_market():
     """Render empty market state before simulation"""
@@ -67,7 +67,7 @@ def render_market_economics(config):
             - Marginal cost: $80/unit
             - Capital cost: $30/period
             - Compliance: $10 + variable
-            - R&D cost: 0.05·(R&D)²
+            - R&D cost: 25·(R&D)²
             """)
         
         with col2:
@@ -79,7 +79,7 @@ def render_market_economics(config):
             
             st.markdown("**Market Dynamics**")
             st.markdown(f"""
-            - Innovation power (β): 1.5
+            - Innovation power (β): 0.08
             - Tech progress: 0.002/year
             - Economic cycles: ±20% demand
             - Supplier shocks: ±5%

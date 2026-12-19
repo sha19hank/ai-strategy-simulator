@@ -4,8 +4,8 @@ Interactive time-series charts using Plotly
 import streamlit as st
 import plotly.graph_objects as go
 import pandas as pd
-from dashboard.utils.styling import COLORS, get_chart_layout
-from dashboard.utils.data_loader import calculate_hhi
+from version1.dashboard.utils.styling import COLORS, get_chart_layout
+from version1.dashboard.utils.data_loader import calculate_hhi
 
 def render_price_chart(df):
     """Price over time for all firms"""

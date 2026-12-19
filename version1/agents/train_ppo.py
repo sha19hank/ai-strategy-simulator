@@ -18,7 +18,7 @@ from pathlib import Path
 
 def main(argv: list[str] | None = None) -> int:
     project_root = Path(__file__).resolve().parents[2]
-    train_py = project_root / "train.py"
+    train_py = project_root / "version1" / "train.py"
     cmd = [sys.executable, str(train_py)]
     if argv is None:
         cmd.extend(sys.argv[1:])

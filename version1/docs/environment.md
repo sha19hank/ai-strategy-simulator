@@ -46,4 +46,4 @@ This guarantees that **price feasibility** and **profit calculation** are based 
 
 Environment correctness and robustness are covered by:
 - `version1/tests/test_market_env_multi_v1.py`
-- `tests/test_env_sanity.py` (mechanism tests + extreme edge cases)
+- `version1/tests/test_env_sanity.py` (mechanism tests + extreme edge cases)

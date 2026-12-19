@@ -35,6 +35,11 @@ from typing import Dict
 
 import numpy as np
 
+V1_ROOT = Path(__file__).resolve().parent
+REPO_ROOT = V1_ROOT.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
 
 def _require_sb3():
     try:
@@ -207,7 +212,7 @@ def main(argv: list[str] | None = None) -> int:
         saved_firm_files[agent] = saved
 
     # Also write eval-tournament compatible copies into version1/experiments/models
-    eval_dir = Path("version1/experiments/models").resolve()
+    eval_dir = (V1_ROOT / "experiments" / "models").resolve()
     eval_dir.mkdir(parents=True, exist_ok=True)
     timestamp = time.strftime("%Y%m%d_%H%M%S")
 

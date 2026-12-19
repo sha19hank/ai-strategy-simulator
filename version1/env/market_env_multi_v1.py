@@ -58,13 +58,13 @@ class MarketEnvMultiV1(ParallelEnv):
         self.C_capital = 30.0  # Fixed capital cost (reduced - was 150)
         self.C_compliance_fixed = 10.0  # Fixed compliance cost (reduced - was 50)
         self.C_compliance_var = 0.02 * self.C_base  # Variable compliance ($/unit)
-        self.k_rd = 0.05  # R&D cost coefficient (quadratic)
+        self.k_rd = 25.0  # R&D cost coefficient (quadratic) - calibrated to avoid free-R&D monopoly
         
         # Market competition
         self.alpha = 0.05  # Price sensitivity (softmax) - UPDATED to enable price wars
-        self.beta0 = 1.5  # Innovation power (base)
+        self.beta0 = 0.08  # Innovation power (base) - calibrated for oligopoly balance
         self.beta_tech_progress = 0.002  # Tech progress rate
-        self.beta_diminishing = 0.01  # Diminishing returns on innovation
+        self.beta_diminishing = 0.05  # Diminishing returns on innovation - calibrated for saturation
         
         # Regulation
         self.P_max = 250.0  # Price ceiling

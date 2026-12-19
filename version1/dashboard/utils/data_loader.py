@@ -16,8 +16,9 @@ def load_tournament_data(version='version1', experiment_name=None):
     Returns:
         pd.DataFrame or None if file doesn't exist
     """
-    # Prefer experiment pipeline outputs (repo-root results/run_*/tournament_results.csv).
-    results_root = Path('results')
+    # Prefer experiment pipeline outputs (version1/results/run_*/tournament_results.csv).
+    v1_root = Path(__file__).resolve().parents[2]
+    results_root = v1_root / 'results'
     csv_path = None
     if results_root.exists():
         runs = sorted(results_root.glob('run_*'))
@@ -70,9 +71,11 @@ def calculate_hhi(df):
     Returns:
         pd.DataFrame with columns: episode, step, hhi
     """
-    hhi_data = df.groupby(['episode', 'step']).apply(
-        lambda x: (x['market_share'] ** 2).sum()
-    ).reset_index(name='hhi')
+    hhi_data = (
+        df.groupby(['episode', 'step'])['market_share']
+        .apply(lambda s: (s ** 2).sum())
+        .reset_index(name='hhi')
+    )
     
     return hhi_data
 

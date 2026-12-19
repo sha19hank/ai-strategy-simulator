@@ -18,7 +18,7 @@ from pathlib import Path
 
 def main(argv: list[str] | None = None) -> int:
     project_root = Path(__file__).resolve().parents[1]
-    train_py = project_root / "train.py"
+    train_py = project_root / "version1" / "train.py"
 
     # Preserve legacy `--quick` flag by mapping to a smaller timesteps default
     # unless the user explicitly provided --timesteps.
@@ -33,7 +33,7 @@ def main(argv: list[str] | None = None) -> int:
             args.extend(["--timesteps", "300000"])
 
     if "--save" not in args:
-        args.extend(["--save", "models/model_v1.zip"])
+        args.extend(["--save", "version1/models/model_v1.zip"])
 
     cmd = [sys.executable, str(train_py), *args]
     return subprocess.call(cmd)

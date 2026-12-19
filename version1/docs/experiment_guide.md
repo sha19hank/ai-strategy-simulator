@@ -2,9 +2,9 @@
 
 This project’s canonical workflow is:
 
-- **train** → **evaluate** → write artifacts under `results/run_YYYYMMDD_HHMMSS/` → **visualize**
+- **train** → **evaluate** → write artifacts under `version1/results/run_YYYYMMDD_HHMMSS/` → **visualize**
 
-The single command entry point is `run_experiment.py`.
+The single command entry point is `version1/run_experiment.py`.
 
 ## Quick run (recommended)
 
@@ -12,8 +12,8 @@ From repo root:
 
 ```bash
 pip install -r requirements-dev.txt
-python run_experiment.py --timesteps 500000 --seed 123
-streamlit run dashboard/app.py
+python version1/run_experiment.py --timesteps 500000 --seed 123
+streamlit run version1/dashboard/app.py
 ```
 
 ## What `run_experiment.py` does
@@ -28,7 +28,7 @@ streamlit run dashboard/app.py
 Each experiment creates:
 
 ```
-results/
+version1/results/
   run_YYYYMMDD_HHMMSS/
     models/
       model_v1_firm_0.zip
@@ -78,5 +78,5 @@ From repo root:
 
 ```bash
 python -m pytest -q version1/tests/test_market_env_multi_v1.py
-python -m pytest -q tests/test_env_sanity.py
+python -m pytest -q version1/tests/test_env_sanity.py
 ```

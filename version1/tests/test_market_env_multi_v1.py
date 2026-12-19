@@ -114,12 +114,12 @@ class TestEconomics:
         
         obs, rewards, term, trunc, info = env.step(actions)
         
-        # Check prices are within bounds
-        min_price = env.C_base + env.P_min_margin
+        # Check prices are within updated bounds [C_m + margin, P_max]
         max_price = env.P_max
         
         for i, agent in enumerate(env.agents):
-            assert min_price <= env.prices[i] <= max_price, \
+            min_price = float(env.marginal_costs[i]) + env.P_min_margin
+            assert min_price - 1e-5 <= env.prices[i] <= max_price + 1e-5, \
                 f"{agent} price {env.prices[i]} outside bounds [{min_price}, {max_price}]"
     
     def test_demand_calculation(self):

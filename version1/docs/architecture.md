@@ -12,16 +12,16 @@ This repo is organized around a reproducible end-to-end experiment loop:
 - Applies demand dynamics, market share allocation, regime switching, and supplier cost shocks.
 
 ### Training (canonical)
-- `train.py`
+- `version1/train.py`
 - Provides a reproducible, CPU-only PPO training entry point.
 - Trains three firm policies (firm_0..firm_2) and saves SB3 `.zip` artifacts.
 
 ### Experiment pipeline (canonical)
-- `run_experiment.py`
+- `version1/run_experiment.py`
 - Orchestrates a full run:
-  - calls training from `train.py` (no duplicated training logic)
+  - calls training from `version1/train.py` (no duplicated training logic)
   - evaluates with `version1/agents/eval_tournament.py`
-  - writes artifacts to `results/run_YYYYMMDD_HHMMSS/`
+  - writes artifacts to `version1/results/run_YYYYMMDD_HHMMSS/`
 
 ### Evaluation
 - `version1/agents/eval_tournament.py`
@@ -29,7 +29,7 @@ This repo is organized around a reproducible end-to-end experiment loop:
 - Supports seeding for reproducible evaluation.
 
 ### Dashboard
-- `dashboard/app.py`
+- `version1/dashboard/app.py`
 - Reads `tournament_results.csv` and produces analysis + plots.
 
 ## Data flow (text diagram)
@@ -63,4 +63,4 @@ dashboard (streamlit)
 
 Two layers of testing are expected to pass from repo root:
 - `python -m pytest -q version1/tests/test_market_env_multi_v1.py`
-- `python -m pytest -q tests/test_env_sanity.py`
+- `python -m pytest -q version1/tests/test_env_sanity.py`

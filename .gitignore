@@ -16,6 +16,8 @@ venv/
 # ===============================
 # Experiment outputs (DO NOT TRACK)
 # ===============================
+results/
+version1/results/
 version1/experiments/models/
 version1/experiments/runs/
 version1/experiments/logs/*
@@ -50,6 +52,12 @@ Thumbs.db
 # VS Code settings (local only)
 # ===============================
 .vscode/
+
+# ===============================
+# Licensed / raw V2 datasets (DO NOT TRACK)
+# ===============================
+version2/cmie raw datasets/
+data/raw/
 
 # ===============================
 # Temporary files

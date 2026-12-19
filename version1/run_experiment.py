@@ -27,10 +27,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import time
 from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Dict, Tuple
+
+V1_ROOT = Path(__file__).resolve().parent
+REPO_ROOT = V1_ROOT.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 
 @dataclass
@@ -53,7 +59,7 @@ def train_models(*, timesteps: int, seed: int, models_dir: Path):
       saved_paths: Dict[str, Path]
     """
 
-    from train import seed_everything, train_three_firms, _sb3_save
+    from version1.train import seed_everything, train_three_firms, _sb3_save
 
     seed_everything(seed)
 
@@ -106,7 +112,7 @@ def save_results(*, run_dir: Path, metadata: ExperimentMetadata):
     return meta_path
 
 
-def run_experiment(*, timesteps: int, seed: int, results_root: Path = Path("results")) -> Tuple[Path, Path, Path]:
+def run_experiment(*, timesteps: int, seed: int, results_root: Path = V1_ROOT / "results") -> Tuple[Path, Path, Path]:
     """Run the full pipeline.
 
     Returns:

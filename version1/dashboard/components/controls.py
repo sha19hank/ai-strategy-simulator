@@ -2,7 +2,7 @@
 Control panel components (sidebar, buttons, selectors)
 """
 import streamlit as st
-from dashboard.utils.version_config import VERSION_CONFIGS, get_version_config
+from version1.dashboard.utils.version_config import VERSION_CONFIGS, get_version_config
 
 def render_sidebar():
     """Render left sidebar navigation and controls"""

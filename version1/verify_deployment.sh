@@ -13,7 +13,7 @@ files=(
     ".streamlit/config.toml"
     "requirements.txt"
     "requirements-dev.txt"
-    "dashboard/app.py"
+    "version1/dashboard/app.py"
 )
 
 missing_files=0
@@ -69,7 +69,7 @@ fi
 echo ""
 echo "✓ Local test (optional)..."
 echo "  Run this to test locally:"
-echo "    streamlit run dashboard/app.py"
+echo "    streamlit run version1/dashboard/app.py"
 echo ""
 
 if [ $missing_files -eq 0 ]; then

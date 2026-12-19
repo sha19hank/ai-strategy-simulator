@@ -1,29 +1,34 @@
 #!/usr/bin/env python
-"""Quick integrity check for the build."""
+"""Quick integrity check for the Version 1 build."""
 
 import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 print("\n" + "="*70)
-print("BUILD INTEGRITY CHECK")
+print("BUILD INTEGRITY CHECK (VERSION 1)")
 print("="*70)
 
 # Check imports
 try:
-    from env.market_env_multi_v1 import MarketEnvMultiV1
+    from version1.env.market_env_multi_v1 import MarketEnvMultiV1
     print("[OK] MarketEnvMultiV1 imports successfully")
 except Exception as e:
     print(f"[FAIL] MarketEnvMultiV1 import failed: {e}")
     sys.exit(1)
 
 try:
-    from agents.train_marl import train_self_play, evaluate_agents
-    print("[OK] train_marl imports successfully")
+    from version1.train import train_three_firms
+    print("[OK] version1.train imports successfully")
 except Exception as e:
-    print(f"[FAIL] train_marl import failed: {e}")
+    print(f"[FAIL] version1.train import failed: {e}")
     sys.exit(1)
 
 try:
-    from agents.eval_tournament import load_models, run_tournament
+    from version1.agents.eval_tournament import load_models, run_tournament
     print("[OK] eval_tournament imports successfully")
 except Exception as e:
     print(f"[FAIL] eval_tournament import failed: {e}")

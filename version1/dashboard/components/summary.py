@@ -3,7 +3,7 @@ Auto-generated summary component
 "What Happened in This Run?"
 """
 import streamlit as st
-from dashboard.utils.styling import COLORS
+from version1.dashboard.utils.styling import COLORS
 
 def render_summary(summary):
     """Render auto-generated summary of simulation results"""

@@ -1,11 +1,14 @@
 #!/usr/bin/env python
 """Analyze tournament results CSV."""
 
+from pathlib import Path
 import pandas as pd
 import numpy as np
 
 # Load the tournament results
-df = pd.read_csv('version1/experiments/logs/evaluation/tournament_results.csv')
+v1_root = Path(__file__).resolve().parent
+csv_path = v1_root / 'experiments' / 'logs' / 'evaluation' / 'tournament_results.csv'
+df = pd.read_csv(csv_path)
 
 print('=== TOURNAMENT RESULTS ANALYSIS ===\n')
 print(f'Total rows: {len(df)}')

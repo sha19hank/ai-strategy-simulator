@@ -22,7 +22,7 @@ from pathlib import Path
 def main(argv: list[str] | None = None) -> int:
     """Redirect to the canonical training entry point at repo root."""
     project_root = Path(__file__).resolve().parents[2]
-    train_py = project_root / "train.py"
+    train_py = project_root / "version1" / "train.py"
     cmd = [sys.executable, str(train_py)]
     if argv is None:
         cmd.extend(sys.argv[1:])
@@ -33,16 +33,3 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
-
-if __name__ == "__main__":
-    # Train agents
-    models, envs = train_self_play(
-        total_timesteps=300000,
-        n_envs=4,
-        learning_rate=3e-4,
-        n_steps=2048,
-        batch_size=64,
-    )
-    
-    print("\n✅ Training complete.")

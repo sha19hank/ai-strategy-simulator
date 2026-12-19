@@ -23,7 +23,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-v2_admin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev_only_change_me}
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
     volumes:
       - v2_pgdata:/var/lib/postgresql/data
     healthcheck:

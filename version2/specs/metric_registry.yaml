@@ -1,0 +1,170 @@
+# Canonical metric registry — Version 2 (Phase 2)
+# Drives formula parity metadata, UI display labels, and provenance tags.
+registry_version: "0.2.0"
+
+metrics:
+  roe:
+    label: "Return on Equity (ROE)"
+    pillar: profitability
+    unit: "%"
+    direction: 1
+    formula: "pat / net_worth_basis * 100"
+    uses_balance_basis: true
+    tier: T0
+    provenance_tag: exact_accounting
+  pm:
+    label: "PAT Margin"
+    pillar: profitability
+    unit: "%"
+    direction: 1
+    formula: "pat / sales * 100"
+    uses_balance_basis: false
+    tier: T0
+    provenance_tag: exact_accounting
+  at:
+    label: "Asset Turnover"
+    pillar: efficiency
+    unit: "x"
+    direction: 1
+    formula: "sales / total_assets_basis"
+    uses_balance_basis: true
+    tier: T0
+    provenance_tag: exact_accounting
+  em:
+    label: "Equity Multiplier"
+    pillar: context
+    unit: "x"
+    direction: 0
+    formula: "total_assets_basis / net_worth_basis"
+    uses_balance_basis: true
+    tier: T0
+    provenance_tag: exact_accounting
+  roa:
+    label: "Return on Assets (ROA)"
+    pillar: profitability
+    unit: "%"
+    direction: 1
+    formula: "pat / total_assets_basis * 100"
+    uses_balance_basis: true
+    tier: T0
+    provenance_tag: exact_accounting
+    note: "Fallback rating metric when equity is negative or unstable (NW/TA < 5%)."
+  ebit_margin:
+    label: "EBIT Margin"
+    pillar: profitability
+    unit: "%"
+    direction: 0
+    formula: "(pbt + finance_cost) / sales * 100"
+    uses_balance_basis: false
+    tier: T1
+    provenance_tag: exact_accounting
+  int_burden:
+    label: "Interest Burden"
+    pillar: context
+    unit: "x"
+    direction: 0
+    formula: "pbt / (pbt + finance_cost)"
+    uses_balance_basis: false
+    tier: T1
+    provenance_tag: exact_accounting
+  tax_burden:
+    label: "Tax Burden"
+    pillar: context
+    unit: "x"
+    direction: 0
+    formula: "pat / pbt"
+    uses_balance_basis: false
+    tier: T1
+    provenance_tag: exact_accounting
+  op_margin:
+    label: "Operating Margin (excl. other income & exceptionals)"
+    pillar: profitability
+    unit: "%"
+    direction: 1
+    formula: "(pbt + finance_cost + depreciation - other_income - exceptional_items) / sales * 100"
+    uses_balance_basis: false
+    tier: T1
+    provenance_tag: exact_accounting
+  sales_growth:
+    label: "Sales Growth (YoY)"
+    pillar: growth
+    unit: "%"
+    direction: 1
+    formula: "(sales_t / sales_{t-1} - 1) * 100  [industry: sales_growth_lfl]"
+    uses_balance_basis: false
+    tier: T0
+    provenance_tag: exact_accounting
+  de:
+    label: "Debt / Equity"
+    pillar: strength
+    unit: "x"
+    direction: -1
+    formula: "total_borrowings / net_worth"
+    uses_balance_basis: false
+    tier: T1
+    provenance_tag: exact_accounting
+  icr:
+    label: "Interest Coverage Ratio (ICR)"
+    pillar: strength
+    unit: "x"
+    direction: 1
+    formula: "(pbt + finance_cost) / finance_cost"
+    uses_balance_basis: false
+    tier: T1
+    provenance_tag: exact_accounting
+    edge_rule: "finance_cost == 0 => flag debt_free / loss_no_interest (JSON null)"
+  current_ratio:
+    label: "Current Ratio"
+    pillar: strength
+    unit: "x"
+    direction: 1
+    formula: "current_assets / current_liabilities"
+    uses_balance_basis: false
+    tier: T1
+    provenance_tag: exact_accounting
+  cfo_pat:
+    label: "CFO / PAT (Cash Conversion)"
+    pillar: efficiency
+    unit: "x"
+    direction: 1
+    formula: "cfo / pat"
+    uses_balance_basis: false
+    tier: T2
+    provenance_tag: exact_accounting
+    edge_rule: "pat <= 0 && cfo < 0 => loss_and_cash_burn (never Green); pat <= 0 && cfo >= 0 => not_meaningful"
+  inv_days:
+    label: "Inventory Days"
+    pillar: efficiency
+    unit: "days"
+    direction: -1
+    formula: "inventories / sales * 365"
+    uses_balance_basis: false
+    tier: T1
+    provenance_tag: exact_accounting
+  rec_days:
+    label: "Receivable Days"
+    pillar: efficiency
+    unit: "days"
+    direction: -1
+    formula: "trade_receivables / sales * 365"
+    uses_balance_basis: false
+    tier: T1
+    provenance_tag: exact_accounting
+  rd_sales:
+    label: "R&D Intensity (% of Sales)"
+    pillar: innovation
+    unit: "%"
+    direction: 0
+    formula: "rd_expense / sales * 100"
+    uses_balance_basis: false
+    tier: T2
+    provenance_tag: exact_accounting
+  roic_proxy:
+    label: "ROIC Proxy"
+    pillar: context
+    unit: "%"
+    direction: 0
+    formula: "ebit * (1 - effective_tax_rate) / avg_capital_employed * 100"
+    uses_balance_basis: true
+    tier: T1
+    provenance_tag: heuristic_sensitivity

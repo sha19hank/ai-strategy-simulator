@@ -1,0 +1,32 @@
+# Curated peer-group archetype definitions (L2 benchmark provider, flag-gated until data populated)
+version: "0.2.0"
+
+min_peers_band_with_warning: 5
+min_peers_full_rating: 15
+winsorize_quantiles: [0.05, 0.95]   # applied to peer rows only; never modifies user inputs
+
+groups:
+  formulations_domestic:
+    label: "Domestic Formulations"
+    description: "Primarily India-branded generic formulations."
+    segment_match_weight: 1.0
+  formulations_export:
+    label: "Export Formulations"
+    description: "Generics focused on regulated/semi-regulated export markets (US, EU, RoW)."
+    segment_match_weight: 0.85
+  api:
+    label: "API / Bulk Drugs"
+    description: "Active pharmaceutical ingredients and intermediates manufacturers."
+    segment_match_weight: 0.85
+  cdmo_cro:
+    label: "CDMO / CRO"
+    description: "Contract development, manufacturing, and research organisations."
+    segment_match_weight: 0.85
+  biologics:
+    label: "Biologics & Biosimilars"
+    description: "Higher R&D-intensity biologics, vaccines, and biosimilars companies."
+    segment_match_weight: 0.85
+  mixed:
+    label: "Diversified / Mixed"
+    description: "Integrated portfolios spanning domestic formulations, exports, and/or APIs."
+    segment_match_weight: 1.0

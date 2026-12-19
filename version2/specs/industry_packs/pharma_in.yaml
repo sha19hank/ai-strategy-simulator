@@ -1,0 +1,53 @@
+# Industry Pack: Indian Pharmaceutical Industry (CMIE Industry Outlook)
+pack_id: pharma_in
+version: "0.2.0"
+display_name: "Indian Pharmaceutical Industry"
+currency: INR
+internal_unit: inr_million
+fiscal_year_convention: "Year ending 31 March (FY2025 = 1 Apr 2024 to 31 Mar 2025)"
+
+display_policy:
+  default_public_mode: derived_only
+  local_mode: full
+  note: "Server-side gating strips raw CMIE series values in derived_only mode."
+
+benchmark_defaults:
+  wacc_band_pct: [10.0, 13.0]
+  hhi_panel_firms_fy25: 34
+  hhi_implied_coverage_fy25_pct: 30.5
+  provisional_lock_fys: [2026]
+
+segments:
+  - formulations_domestic
+  - formulations_export
+  - api
+  - cdmo_cro
+  - biologics
+  - mixed
+
+caveats:
+  - "Standalone vs consolidated basis must be stated by the user; CMIE aggregates are primarily standalone-entity sums."
+  - "Rating outputs are benchmark signals relative to an industry aggregate, not credit ratings or investment advice."
+  - "FY2026 is provisional (coverage ratio 0.20 < 0.30) and is withheld from rating comparisons."
+
+regime_breaks:
+  - fy: 2018
+    code: GST_ROLLOUT
+    label: "GST rollout (Jul 2017)"
+    note: "Excise drops to zero; indirect-tax line shrinks sharply (reporting shift, not operating gain)."
+  - fy: 2020
+    code: CORP_TAX_CUT
+    label: "Corporate tax cut (Sep 2019)"
+    note: "Effective tax rate falls from ~26.3% to ~20.2%."
+  - fy: 2021
+    code: COVID_SURGE
+    label: "COVID-19 demand & margin surge"
+    note: "Temporary spike in margins and healthcare demand."
+  - fy: 2023
+    code: SECTOR_TROUGH
+    label: "FY2023 margin trough"
+    note: "Cost inflation and pricing pressure compressed sector profitability."
+  - fy: 2025
+    code: TREASURY_DRIFT
+    label: "Elevated treasury share"
+    note: "Investments and cash reached ~32% of total assets, structurally lowering asset turnover."

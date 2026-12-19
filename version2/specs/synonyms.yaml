@@ -1,0 +1,132 @@
+# Column-mapping synonyms for Data Lab upload auto-mapper (Indian GAAP / Ind AS / generic)
+version: "0.2.0"
+
+synonyms:
+  fy:
+    - "fy"
+    - "fiscal_year"
+    - "financial_year"
+    - "year"
+    - "period_end_year"
+  sales:
+    - "sales"
+    - "net_sales"
+    - "revenue"
+    - "revenue_from_operations"
+    - "total_revenue_from_operations"
+    - "turnover"
+    - "operating_revenue"
+  pat:
+    - "pat"
+    - "net_profit"
+    - "profit_after_tax"
+    - "profit_for_the_year"
+    - "profit_attributable_to_owners"
+    - "net_income"
+  total_assets:
+    - "total_assets"
+    - "assets"
+    - "balance_sheet_total"
+    - "total_assets_and_liabilities"
+  net_worth:
+    - "net_worth"
+    - "shareholders_funds"
+    - "total_equity"
+    - "equity"
+    - "owners_equity"
+    - "equity_attributable_to_owners"
+  pbt:
+    - "pbt"
+    - "profit_before_tax"
+    - "ebt"
+    - "earnings_before_tax"
+  finance_cost:
+    - "finance_cost"
+    - "finance_costs"
+    - "interest"
+    - "interest_expense"
+    - "interest_and_finance_charges"
+  depreciation:
+    - "depreciation"
+    - "da"
+    - "d_and_a"
+    - "depreciation_and_amortisation"
+    - "depreciation_and_amortization"
+  other_income:
+    - "other_income"
+    - "non_operating_income"
+    - "interest_and_other_income"
+  income_tax:
+    - "income_tax"
+    - "tax"
+    - "tax_expense"
+    - "total_tax_expense"
+    - "provision_for_tax"
+  total_borrowings:
+    - "total_borrowings"
+    - "total_debt"
+    - "debt"
+    - "borrowings"
+    - "loans_and_borrowings"
+  current_assets:
+    - "current_assets"
+    - "total_current_assets"
+  current_liabilities:
+    - "current_liabilities"
+    - "total_current_liabilities"
+  inventories:
+    - "inventories"
+    - "inventory"
+    - "stock_in_trade"
+  trade_receivables:
+    - "trade_receivables"
+    - "receivables"
+    - "sundry_debtors"
+    - "accounts_receivable"
+  cash_and_bank:
+    - "cash_and_bank"
+    - "cash"
+    - "cash_and_cash_equivalents"
+    - "cash_and_bank_balances"
+  cfo:
+    - "cfo"
+    - "operating_cash_flow"
+    - "cash_from_operations"
+    - "net_cash_from_operating_activities"
+  capex:
+    - "capex"
+    - "capital_expenditure"
+    - "purchase_of_fixed_assets"
+    - "additions_to_ppe"
+  rd_expense:
+    - "rd_expense"
+    - "rd"
+    - "r_and_d"
+    - "research_and_development"
+  employee_cost:
+    - "employee_cost"
+    - "employee_benefit_expenses"
+    - "staff_cost"
+    - "salaries_and_wages"
+  raw_material_cost:
+    - "raw_material_cost"
+    - "cost_of_materials_consumed"
+    - "raw_materials"
+    - "cogs_materials"
+  power_fuel:
+    - "power_fuel"
+    - "power_and_fuel"
+    - "energy_cost"
+  selling_distribution:
+    - "selling_distribution"
+    - "selling_and_distribution"
+    - "marketing_and_distribution"
+    - "sd_expense"
+  exceptional_items:
+    - "exceptional_items"
+    - "extraordinary_items"
+    - "prior_period_items"
+  export_revenue:
+    - "export_revenue"
+    - "exports"
+    - "export_sales"

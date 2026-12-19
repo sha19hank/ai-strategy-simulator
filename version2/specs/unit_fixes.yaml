@@ -1,0 +1,17 @@
+# CMIE unit-label override table keyed strictly by numeric CMIE series ID.
+# Populated and verified during M2 ingestion (Blueprint v3 §8.2).
+version: "0.2.0"
+
+# Known misnamed source workbooks (handled by keying on numeric series ID, never filename):
+misnamed_workbooks:
+  - filename: "Distribution of cost.xlsx"
+    actual_content: "profitability_ratios"
+  - filename: "Profitability.xlsx"
+    actual_content: "rd_expenses"
+  - filename: "research.xlsx"
+    actual_content: "employee_count"
+  - filename: "Number of employees.xlsx"
+    actual_content: "operating_expense_shares"
+
+# Explicit series-ID unit overrides (add entries only when CMIE header unit label is wrong/ambiguous):
+overrides: {}

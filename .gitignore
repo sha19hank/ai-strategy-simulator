@@ -61,6 +61,15 @@ version2/data/derived/
 data/raw/
 
 # ===============================
+# Node.js / Next.js (V2 web/)
+# ===============================
+node_modules/
+.next/
+out/
+.env.local
+*.tsbuildinfo
+
+# ===============================
 # Temporary files
 # ===============================
 *.tmp

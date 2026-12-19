@@ -1,0 +1,143 @@
+export type DisplayMode = "derived_only" | "full";
+
+export interface IndustrySeriesRow {
+  fy: number;
+  count: number;
+  coverage_ratio: number;
+  status: "audited" | "provisional" | string;
+  basis: "average" | "closing" | string;
+  cmie_roe_target: number | null;
+  roe: number | null;
+  pm: number | null;
+  op_margin: number | null;
+  ebit_margin: number | null;
+  int_burden: number | null;
+  tax_burden: number | null;
+  at: number | null;
+  em: number | null;
+  roa: number | null;
+  de: number | null;
+  icr: number | null;
+  current_ratio: number | null;
+  cfo_pat: number | null;
+  rd_sales: number | null;
+  inv_days: number | null;
+  rec_days: number | null;
+  sales_growth: number | null;
+  raw_aggregates?: Record<string, number>;
+}
+
+export interface CoverageRibbonPoint {
+  fy: number;
+  count: number;
+  coverage_ratio: number;
+  status: string;
+}
+
+export interface BoundedHhiPoint {
+  fy: number;
+  hhi_lower: number;
+  hhi_upper: number;
+  panel_coverage_pct: number;
+  s_max_pct: number;
+  n_firms: number;
+}
+
+export interface RegimeBreak {
+  fy: number;
+  code: string;
+  label: string;
+  note: string;
+}
+
+export interface IndustryOverview {
+  industry_id: string;
+  display_name: string;
+  cmie_display_mode: DisplayMode;
+  headline_fy: number;
+  headline_signals: IndustrySeriesRow;
+  lmdi_3f_closing: {
+    y0: number;
+    y1: number;
+    components_pp: { at: number; pm: number; em: number; total: number } | null;
+  };
+  coverage_ribbon: CoverageRibbonPoint[];
+  provisional_years: number[];
+  bounded_hhi: BoundedHhiPoint[];
+  regime_breaks: RegimeBreak[];
+  caveats: string[];
+  wacc_band_pct: [number, number];
+  series: IndustrySeriesRow[];
+  provenance: {
+    data_version: string;
+    pack_spec_hash: string;
+    method_version: string;
+    spec_hash: string;
+  };
+}
+
+export interface MetricSeriesPoint {
+  fy: number;
+  value: number | null;
+  basis?: string;
+  unit?: string;
+  status: string;
+  coverage_ratio: number;
+}
+
+export interface MetricSeriesResponse {
+  industry_id: string;
+  metric: string;
+  cmie_display_mode: DisplayMode;
+  points: MetricSeriesPoint[];
+}
+
+export interface BenchmarkIndicator {
+  pillar: string;
+  direction: number;
+  value: number;
+  sigma: number;
+  floor: number;
+  tau: number;
+  n_obs: number;
+}
+
+export interface BenchmarksResponse {
+  industry_id: string;
+  fy: number;
+  benchmark_id: string;
+  level: string;
+  dispersion_source: string;
+  dispersion_basis: string;
+  coverage_ratio: number;
+  status: string;
+  mean_firm_sales?: number;
+  em_benchmark: number | null;
+  roa_benchmark: number | null;
+  cmie_display_mode: DisplayMode;
+  provider_meta: {
+    provider: string;
+    fallback_used: boolean;
+    warnings: string[];
+  };
+  indicators: Record<string, BenchmarkIndicator>;
+  provenance: {
+    data_version: string;
+    method_version: string;
+    spec_hash: string;
+  };
+}
+
+export interface MethodologySpecResponse {
+  version: string;
+  spec_hash: string;
+  metric_registry_hash: string;
+  metric_count: number;
+  spec: Record<string, unknown>;
+}
+
+export interface DataRequirementsResponse {
+  tiers: Record<string, string[]>;
+  unlock_rules: Record<string, { required_fields: string[]; min_years: number }>;
+  fields: Array<Record<string, string>>;
+}

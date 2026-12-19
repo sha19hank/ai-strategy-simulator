@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Centralized Design Tokens — Restyle the entire app here later!
+   Keep UI & chart components consuming these semantic variables only.
+   ========================================================================== */
+:root {
+  --bg-canvas: #f8f9fb;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f4f8;
+  --border-subtle: #e2e7ef;
+  --border-strong: #c9d2e0;
+
+  --ink-primary: #141c2b;
+  --ink-secondary: #4a576d;
+  --ink-muted: #718096;
+
+  --accent: #1d4ed8;
+  --accent-soft: #eff4ff;
+
+  --signal-green: #0f766e;
+  --signal-green-bg: #ecf9f7;
+  --signal-yellow: #b45309;
+  --signal-yellow-bg: #fef7ec;
+  --signal-red: #b91c1c;
+  --signal-red-bg: #fef2f2;
+  --signal-neutral: #475569;
+  --signal-neutral-bg: #f1f5f9;
+
+  --radius-card: 14px;
+  --radius-control: 10px;
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-feature-settings: "tnum" 1, "cv02" 1;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.card-surface {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}

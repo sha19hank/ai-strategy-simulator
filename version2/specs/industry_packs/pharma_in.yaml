@@ -51,3 +51,50 @@ regime_breaks:
     code: TREASURY_DRIFT
     label: "Elevated treasury share"
     note: "Investments and cash reached ~32% of total assets, structurally lowering asset turnover."
+
+# Verified numeric CMIE series IDs (keyed strictly by ID, never filename)
+series_map:
+  count: "13702927"
+  sales: "13703357"
+  total_income: "13703428"
+  other_income: "13703274"
+  pbt: "13703315"
+  finance_cost: "13703166"
+  depreciation: "13702946"
+  income_tax: "13703326"
+  pat: "13703289"
+  prior_ext_income: "13703323"
+  prior_ext_expenses: "13703321"
+  total_assets: "13703420"
+  net_worth: "13703260"
+  total_borrowings: "13702876"
+  current_assets: "13702931"
+  current_liabilities: "13702934"
+  inventories: "13703210"
+  trade_receivables: "13703339"
+  cash_and_bank: "13703409"
+  cfo: "13702884"
+  rd_expense: "178103074"
+  sales_growth_lfl: "13703118"
+
+identity_series:
+  change_in_stock: "13702911"
+  total_expenses: "13703426"
+  total_liabilities: "13703432"
+  industrial_sales: "17711193"
+  non_fin_services_income: "17711196"
+
+# Validation targets only — never used as benchmark inputs (formula parity)
+published_targets:
+  cmie_roe: "13703300"
+  cmie_opm: "13703309"
+
+gate_tolerances:
+  pat_income_exp_abs_mn: 0.1
+  assets_eq_liab_abs_mn: 0.1
+  sales_split_abs_mn: 0.1
+  pbt_tax_pat_sales_ratio: 0.005
+  dupont_abs_pp: 1.0e-12
+  cmie_roe_parity_pp: 0.11
+  coverage_ratio_audited_min: 0.5
+

@@ -1,13 +1,18 @@
 import type {
+  AccountInventoryResponse,
   AdvisorResult,
   BenchmarksResponse,
   ColumnMapping,
   CompanyRatingResponse,
   DataRequirementsResponse,
+  DeletionReceipt,
+  DevTokenResponse,
   IndustryOverview,
   InspectUploadResponse,
   MethodologySpecResponse,
   MetricSeriesResponse,
+  PeersPreviewResponse,
+  SavedWorkspaceSummary,
   SessionMetaResponse,
   ValidateUploadResponse,
 } from "./types";
@@ -101,4 +106,50 @@ export const api = {
     `${API_BASE_URL}/v1/sessions/${sessionId}/report.csv?fy=${fy}`,
   reportHtmlUrl: (sessionId: string, fy: number, y0?: number | null) =>
     `${API_BASE_URL}/v1/sessions/${sessionId}/report.html?fy=${fy}${y0 ? `&y0=${y0}` : ""}`,
+
+  getDevToken: (emailAlias: string) =>
+    fetchJson<DevTokenResponse>("/v1/auth/dev-token", {
+      method: "POST",
+      body: JSON.stringify({ email_alias: emailAlias }),
+    }),
+  saveWorkspace: (token: string, sessionId: string, label: string) =>
+    fetchJson<{ workspace_id: string; label: string; privacy_mode: string }>("/v1/workspaces", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ session_id: sessionId, label }),
+    }),
+  listWorkspaces: (token: string) =>
+    fetchJson<{ workspaces: SavedWorkspaceSummary[] }>("/v1/workspaces", {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  loadWorkspace: (token: string, workspaceId: string) =>
+    fetchJson<SessionMetaResponse & { workspace_id: string }>(
+      `/v1/workspaces/${workspaceId}/load`,
+      { method: "POST", headers: { Authorization: `Bearer ${token}` } }
+    ),
+  deleteWorkspace: (token: string, workspaceId: string) =>
+    fetchJson<{ deleted: boolean; workspace_id: string }>(`/v1/workspaces/${workspaceId}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  getAccountInventory: (token: string) =>
+    fetchJson<AccountInventoryResponse>("/v1/account/inventory", {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  recordConsent: (token: string, scope: string, granted: boolean) =>
+    fetchJson<{ consent_id: number; scope: string; granted: boolean }>("/v1/account/consent", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ scope, granted, policy_version: "v1" }),
+    }),
+  exportAccount: (token: string) =>
+    fetchJson<Record<string, unknown>>("/v1/account/export", {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  deleteAccount: (token: string) =>
+    fetchJson<DeletionReceipt>("/v1/account", {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+  getPeersPreview: () => fetchJson<PeersPreviewResponse>("/v1/peers/preview"),
 };

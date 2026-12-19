@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, FileText, FlaskConical, Trash2 } from "lucide-react";
+import { Download, FileText, FlaskConical, Save, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
@@ -30,6 +30,7 @@ function RatePageInner() {
   const [result, setResult] = useState<CompanyRatingResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saveNote, setSaveNote] = useState<string | null>(null);
 
   const runRating = useCallback(async (sid: string, targetFy: number, baseFy: number | null) => {
     setBusy(true);
@@ -84,6 +85,25 @@ function RatePageInner() {
     }
   }
 
+  async function saveToWorkspace() {
+    if (!sessionId || !result) return;
+    const token = typeof window !== "undefined" ? window.localStorage.getItem("v2_dev_jwt") : null;
+    if (!token) {
+      setSaveNote("Sign in on Privacy & Account first to save encrypted workspaces.");
+      return;
+    }
+    setBusy(true);
+    setSaveNote(null);
+    try {
+      const saved = await api.saveWorkspace(token, sessionId, result.company_name);
+      setSaveNote(`Saved encrypted workspace: ${saved.label}`);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function wipeSession() {
     if (!sessionId) return;
     try {
@@ -127,6 +147,11 @@ function RatePageInner() {
       {error && (
         <div className="rounded-xl border border-red-200 bg-[var(--signal-red-bg)] px-4 py-3 text-xs text-[var(--signal-red)]">
           {error}
+        </div>
+      )}
+      {saveNote && (
+        <div className="rounded-xl border border-teal-200 bg-[var(--signal-green-bg)] px-4 py-3 text-xs text-[var(--signal-green)]">
+          {saveNote}
         </div>
       )}
 
@@ -224,6 +249,14 @@ function RatePageInner() {
               >
                 <FileText className="h-3.5 w-3.5" /> Print / PDF
               </a>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void saveToWorkspace()}
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium hover:border-[var(--border-strong)] disabled:opacity-50"
+              >
+                <Save className="h-3.5 w-3.5" /> Save
+              </button>
               <button
                 type="button"
                 onClick={() => void wipeSession()}

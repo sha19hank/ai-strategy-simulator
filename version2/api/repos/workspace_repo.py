@@ -181,6 +181,18 @@ class WorkspaceRepo:
             ).fetchall()
             return [str(r[0]) for r in rows]
 
+    def delete_workspace(self, workspace_id: str) -> bool:
+        """Delete a single workspace owned by this tenant under RLS."""
+        with self._tenant_tx() as session:
+            res = cast(
+                CursorResult[Any],
+                session.execute(
+                    text("DELETE FROM tenant.workspaces WHERE workspace_id = :wid"),
+                    {"wid": workspace_id},
+                ),
+            )
+            return int(res.rowcount or 0) > 0
+
     def record_consent(self, scope: str, granted: bool, policy_version: str = "v1") -> int:
         """Append a consent decision (default-off; append-only)."""
         with self._tenant_tx() as session:

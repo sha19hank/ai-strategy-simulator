@@ -270,3 +270,60 @@ export interface CompanyRatingResponse {
   } | null;
   caveats: string[];
 }
+
+export interface DevTokenResponse {
+  access_token: string;
+  token_type: string;
+  tenant_id: string;
+  oidc_mode: string;
+}
+
+export interface SavedWorkspaceSummary {
+  workspace_id: string;
+  label: string;
+  years: number[];
+  basis: string;
+  statement_status: string;
+}
+
+export interface AccountInventoryResponse {
+  tenant_id: string;
+  saved_workspace_count: number;
+  pool_opt_in: boolean;
+  l3_feature_enabled: boolean;
+  kms_key_id: string;
+  oidc_mode: string;
+  default_privacy_mode: string;
+}
+
+export interface DeletionReceipt {
+  receipt_id: string;
+  tenant_hash: string;
+  receipt_hash: string;
+  deleted_workspaces: number;
+  deleted_consents: number;
+  dek_destroyed: boolean;
+  erased_at_utc: string;
+}
+
+export interface PeerGroupPreview {
+  segment: string;
+  label: string;
+  description: string;
+  segment_match_weight: number;
+  l2_status: string;
+  peer_count: number;
+}
+
+export interface PeersPreviewResponse {
+  l2_enabled: boolean;
+  l2_note: string;
+  min_peers_band_with_warning: number;
+  min_peers_full_rating: number;
+  winsorize_quantiles: number[];
+  l3_enabled: boolean;
+  l3_k_min: number;
+  l3_note: string;
+  peer_groups_hash: string;
+  groups: PeerGroupPreview[];
+}

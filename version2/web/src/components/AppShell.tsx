@@ -7,7 +7,9 @@ import {
   Building2,
   Database,
   LayoutDashboard,
+  ShieldCheck,
   Upload,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -17,10 +19,12 @@ const NAV_ITEMS = [
   { href: "/", label: "Overview", icon: LayoutDashboard, badge: null },
   { href: "/research", label: "Research", icon: Activity, badge: null },
   { href: "/benchmarks", label: "Benchmarks", icon: BarChart3, badge: null },
+  { href: "/peers", label: "Peers", icon: Users, badge: "Flagged" },
   { href: "/methods", label: "Methods", icon: BookOpen, badge: null },
   { href: "/coverage", label: "Coverage", icon: Database, badge: null },
-  { href: "/data-lab", label: "Data Lab", icon: Upload, badge: "M6" },
-  { href: "/rate", label: "Company Rating", icon: Building2, badge: "M7" },
+  { href: "/data-lab", label: "Data Lab", icon: Upload, badge: null },
+  { href: "/rate", label: "Company Rating", icon: Building2, badge: null },
+  { href: "/account", label: "Privacy & Account", icon: ShieldCheck, badge: null },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {

@@ -1,0 +1,93 @@
+# Version 2 (Phase 2) — Docker Compose
+# Profiles:
+#   hosted : PostgreSQL 16 (ready now); API and Web services uncomment in M4/M5
+#   local  : No-egress isolated network for offline engine/golden-test runs
+#
+# Usage (from repo root):
+#   docker compose -f version2/docker-compose.yml --profile hosted up -d
+#   docker compose -f version2/docker-compose.yml --profile local run --rm engine-local
+#   docker compose -f version2/docker-compose.yml --profile hosted down
+
+name: ai-strategy-v2
+
+services:
+  # ------------------------------------------------------------------
+  # Hosted SaaS database (M3: schemas benchmark, entity, tenant, pool)
+  # ------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["hosted"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aistrategy_v2}
+      POSTGRES_USER: ${POSTGRES_USER:-v2_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev_only_change_me}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - v2_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-v2_admin} -d ${POSTGRES_DB:-aistrategy_v2}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - hosted_net
+
+  # M4 stub — enable once version2/api/Dockerfile exists:
+  # api:
+  #   build:
+  #     context: ..
+  #     dockerfile: version2/api/Dockerfile
+  #   profiles: ["hosted"]
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #   environment:
+  #     DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-v2_admin}:${POSTGRES_PASSWORD:-dev_only_change_me}@postgres:5432/${POSTGRES_DB:-aistrategy_v2}
+  #     CMIE_DISPLAY_MODE: ${CMIE_DISPLAY_MODE:-derived_only}
+  #   ports:
+  #     - "127.0.0.1:8000:8000"
+  #   networks:
+  #     - hosted_net
+
+  # M5 stub — enable once version2/web/Dockerfile exists:
+  # web:
+  #   build:
+  #     context: ./web
+  #     dockerfile: Dockerfile
+  #   profiles: ["hosted"]
+  #   depends_on:
+  #     - api
+  #   environment:
+  #     NEXT_PUBLIC_API_URL: http://localhost:8000
+  #   ports:
+  #     - "127.0.0.1:3000:3000"
+  #   networks:
+  #     - hosted_net
+
+  # ------------------------------------------------------------------
+  # Local no-egress engine runner (runs completely offline)
+  # ------------------------------------------------------------------
+  engine-local:
+    image: python:3.12-slim
+    profiles: ["local"]
+    working_dir: /workspace/version2
+    volumes:
+      - ..:/workspace:ro
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      CMIE_DISPLAY_MODE: "full"
+    networks:
+      - no_egress
+    command: ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "reference_kit"]
+
+volumes:
+  v2_pgdata:
+
+networks:
+  hosted_net:
+    driver: bridge
+  no_egress:
+    driver: bridge
+    internal: true

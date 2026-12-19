@@ -1,0 +1,6 @@
+company_name,fy,basis,statement_status,unit,segment,sales,pat,total_assets,net_worth,pbt,finance_cost,depreciation,other_income,income_tax,total_borrowings,current_assets,current_liabilities,inventories,trade_receivables,cash_and_bank,cfo,capex,rd_expense,employee_cost,raw_material_cost,power_fuel,selling_distribution,exceptional_items,export_revenue
+<your company>,2021,standalone,audited,inr_million,mixed,,,,,,,,,,,,,,,,,,,,,,,,
+<your company>,2022,standalone,audited,inr_million,mixed,,,,,,,,,,,,,,,,,,,,,,,,
+<your company>,2023,standalone,audited,inr_million,mixed,,,,,,,,,,,,,,,,,,,,,,,,
+<your company>,2024,standalone,audited,inr_million,mixed,,,,,,,,,,,,,,,,,,,,,,,,
+<your company>,2025,standalone,audited,inr_million,mixed,,,,,,,,,,,,,,,,,,,,,,,,

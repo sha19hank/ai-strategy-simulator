@@ -1,0 +1,31 @@
+field,tier,type,unit,definition,sign,unlocks
+company_name,context,text,,Legal or trading name as the user wants it shown,,Labels only
+fy,context,int,FY end year,Fiscal year ending 31 March of this year (FY2025 = 1 Apr 2024 to 31 Mar 2025). Calendar-year filers: say so in notes,,Everything
+basis,context,enum,,standalone | consolidated. Must be stated; benchmark basis is shown next to the result,,Comparability confidence
+statement_status,context,enum,,audited | unaudited | provisional,,Vintage confidence
+unit,context,enum,,inr_million | inr_crore | inr_lakh | inr_thousand | inr (one unit per file),,Unit conversion
+segment,context,enum,,formulations_domestic | formulations_export | api | cdmo_cro | biologics | mixed,,Comparability score; peer pool matching later
+sales,T0,money,unit,Net sales / revenue from operations (excl. other income),>0,"Growth, asset turnover, margins, ROE rating"
+pat,T0,money,unit,Profit after tax; for consolidated use profit attributable to owners,negative allowed,"ROE, ROA, PAT margin"
+total_assets,T0,money,unit,Total assets = total liabilities + equity (closing),>0,"Asset turnover, ROA, equity multiplier"
+net_worth,T0,money,unit,"Shareholders funds: share capital + reserves (owners only, excl. minority interest)",negative allowed,"ROE, equity multiplier, D/E"
+pbt,T1,money,unit,Profit before tax (after exceptional items),negative allowed,"5-factor DuPont, interest cover, tax burden"
+finance_cost,T1,money,unit,Interest and finance costs expensed in the year,>=0,"Interest cover, interest burden"
+depreciation,T1,money,unit,Depreciation and amortisation,>=0,Operating margin
+other_income,T1,money,unit,"Other income (interest, dividend, treasury gains)",>=0,Operating margin (stripped of non-operating income)
+income_tax,T1,money,unit,Total tax expense (current + deferred),negative allowed,Tax burden
+total_borrowings,T1,money,unit,"Short + long-term borrowings, incl. current maturities",>=0,Debt/equity
+current_assets,T1,money,unit,Total current assets,>=0,Current ratio
+current_liabilities,T1,money,unit,Total current liabilities (incl. short-term borrowings and provisions),>=0,Current ratio
+inventories,T1,money,unit,Closing inventories,>=0,Inventory days
+trade_receivables,T1,money,unit,Closing trade receivables,>=0,Receivable days
+cash_and_bank,T1,money,unit,"Cash, bank balances, liquid investments if reported separately",>=0,Treasury share of assets (context)
+cfo,T2,money,unit,Net cash flow from operating activities,negative allowed,Cash quality (CFO/PAT)
+capex,T2,money,unit,Purchase of fixed assets incl. CWIP and intangibles (positive number),>=0,Capital intensity (company-level)
+rd_expense,T2,money,unit,"R&D expense, revenue + capital",>=0,R&D intensity (context vs industry)
+employee_cost,T2,money,unit,Employee benefit expenses,>=0,Cost-structure bridge
+raw_material_cost,T2,money,unit,Cost of materials consumed + purchases of stock-in-trade +/- change in inventories,>=0,Cost-structure bridge
+power_fuel,T2,money,unit,Power and fuel,>=0,Cost-structure bridge
+selling_distribution,T2,money,unit,"Selling, marketing and distribution expense",>=0,Cost-structure bridge
+exceptional_items,T2,money,unit,"Exceptional / prior-period items: income positive, expense negative",signed,Cleaner operating margin
+export_revenue,T3,money,unit,Revenue from exports,>=0,External-exposure context

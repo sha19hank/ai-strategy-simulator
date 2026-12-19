@@ -1,0 +1,90 @@
+name: V2 CI
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "version2/**"
+      - "requirements.txt"
+      - ".github/workflows/v2-ci.yml"
+  pull_request:
+    paths:
+      - "version2/**"
+      - "requirements.txt"
+      - ".github/workflows/v2-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "requirements.txt"
+
+      - name: Install dependencies (unified root requirements.txt)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Verify reference kit golden tests (15/15)
+        working-directory: version2/reference_kit
+        run: python -m pytest -q -p no:cacheprovider
+
+      - name: Lint (ruff)
+        working-directory: version2
+        run: |
+          if find engine ingest benchmarks api tests -name "*.py" 2>/dev/null | grep -q .; then
+            ruff check engine ingest benchmarks api tests
+          else
+            echo "No V2 Python source files yet — skipping ruff (M0)."
+          fi
+
+      - name: Type check (mypy)
+        working-directory: version2
+        run: |
+          if find engine ingest benchmarks api -name "*.py" 2>/dev/null | grep -q .; then
+            mypy --config-file pyproject.toml engine ingest benchmarks api
+          else
+            echo "No V2 Python source files yet — skipping mypy (M0)."
+          fi
+
+      - name: Run V2 test suite (pytest)
+        working-directory: version2
+        run: |
+          if find tests -name "test_*.py" 2>/dev/null | grep -q .; then
+            python -m pytest -q tests
+          else
+            echo "No V2 test files yet — skipping tests/ (M0)."
+          fi
+
+      - name: Verify no raw CMIE data or derived snapshots are tracked
+        run: |
+          set -euo pipefail
+          BAD=$(git ls-files "version2/cmie raw datasets" "version2/cmie raw datasets.zip" "version2/data/derived" "*.xlsx" "*.xls")
+          if [ -n "$BAD" ]; then
+            echo "ERROR: Licensed/raw/derived data files must not be committed:"
+            echo "$BAD"
+            exit 1
+          fi
+          echo "OK: No raw CMIE or derived files tracked."
+
+      - name: Basic secret scan (version2/)
+        run: |
+          set -euo pipefail
+          if git grep -nE "(BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|sk-[A-Za-z0-9]{32,})" -- version2/ ":!version2/reference_kit/"; then
+            echo "ERROR: Potential secret detected in version2/."
+            exit 1
+          fi
+          echo "OK: No secret patterns detected."

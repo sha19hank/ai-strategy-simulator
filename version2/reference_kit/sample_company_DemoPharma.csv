@@ -1,0 +1,6 @@
+company_name,fy,basis,statement_status,unit,segment,sales,pat,total_assets,net_worth,pbt,finance_cost,depreciation,other_income,income_tax,total_borrowings,current_assets,current_liabilities,inventories,trade_receivables,cash_and_bank,cfo,capex,rd_expense,exceptional_items
+DemoPharma Ltd (SYNTHETIC),2021,standalone,audited,inr_million,formulations_export,9000,1300,11500,6600,1733,220,600,140,433,2500,6000,3100,1500,2300,700,1100,900,560,0
+DemoPharma Ltd (SYNTHETIC),2022,standalone,audited,inr_million,formulations_export,9800,1420,12600,7700,1893,240,650,160,473,2600,6600,3300,1650,2500,800,1250,950,640,0
+DemoPharma Ltd (SYNTHETIC),2023,standalone,audited,inr_million,formulations_export,9500,1010,13200,8300,1347,300,700,180,337,2900,6900,3600,1750,2600,650,1180,800,640,-120
+DemoPharma Ltd (SYNTHETIC),2024,standalone,audited,inr_million,formulations_export,11200,1760,14500,9600,2347,280,720,210,587,2700,7700,3700,1900,2900,900,1500,850,760,0
+DemoPharma Ltd (SYNTHETIC),2025,standalone,audited,inr_million,formulations_export,12600,2050,15800,10900,2733,260,760,230,683,2500,8600,4000,2100,3200,1100,1900,1000,880,0

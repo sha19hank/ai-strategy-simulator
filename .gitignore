@@ -57,6 +57,7 @@ Thumbs.db
 # Licensed / raw V2 datasets (DO NOT TRACK)
 # ===============================
 version2/cmie raw datasets/
+version2/data/derived/
 data/raw/
 
 # ===============================

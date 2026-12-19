@@ -1,0 +1,41 @@
+# rating_spec_0.2.0.yaml  (method_version: rating-spec-0.2.0)
+# All values marked 'calibrate' are proposals (blueprint tag 💡). Changing any value => new version + new spec_hash.
+method_version: rating-spec-0.2.0
+kappa:
+  industry_history: 1.0   # calibrate
+  peer_pool: 0.5   # calibrate
+rel_floor: 0.1   # practical-significance floor, history-based dispersion only; calibrate
+min_history_years: 5
+min_peers: 5   # below this the peer pool is not used
+peer_pool_thresholds: {full_peer_rating_min_n: 15, band_with_warning_min_n: 5}
+coverage_heuristic_lambda: 1.0   # H1; calibrate with the censoring experiment
+monte_carlo: {draws: 4000, seed: 7, kappa_multiplier_range: [0.5, 1.5]}
+pillar_thresholds: {green_above: 0.5, red_below: -0.5}
+leverage_gate: {em_multiple_of_industry: 1.5, requires_roa_not_above_industry: true}
+overall_rules: {insufficient_if_pillars_below: 3, red_if_strength_red: true, red_if_red_pillars_at_least: 2, green_requires_green_pillars_at_least: 3, cap_yellow_if_strength_missing: true}
+confidence:
+  components: [data_completeness, benchmark_coverage, vintage, dispersion_source, reference_class_fit, robustness]
+  aggregation: geometric_mean
+  labels: {high: 0.8, medium: 0.55}
+  hard_floor_per_component: 0.3   # any component below => Insufficient evidence
+  vintage_values: {audited: 1.0, provisional: 0.6, forecast_family: 0.5, user_unaudited: 0.7}
+  dispersion_source_values: {peer_pool: 1.0, industry_history: 0.6}
+  reference_class_fit: {size_orders_of_magnitude_to_zero: 3, size_weight: 0.5, segment: {undeclared: 0.8, mixed_or_domestic: 1.0, other_declared: 0.85}}
+indicators:
+  - {id: roe, pillar: profitability, direction: 1, floor: 1.0}
+  - {id: pm, pillar: profitability, direction: 1, floor: 1.0}
+  - {id: op_margin, pillar: profitability, direction: 1, floor: 1.0}
+  - {id: sales_growth, pillar: growth, direction: 1, floor: 2.0}
+  - {id: de, pillar: strength, direction: -1, floor: 0.05}
+  - {id: icr, pillar: strength, direction: 1, floor: 1.0, critical_floor: 1.5}
+  - {id: current_ratio, pillar: strength, direction: 1, floor: 0.1, critical_floor: 1.0}
+  - {id: at, pillar: efficiency, direction: 1, floor: 0.03}
+  - {id: cfo_pat, pillar: efficiency, direction: 1, floor: 0.1}
+  - {id: inv_days, pillar: efficiency, direction: -1, floor: 5.0}
+  - {id: rec_days, pillar: efficiency, direction: -1, floor: 5.0}
+  - {id: rd_sales, pillar: innovation, direction: 0, floor: 0.5}
+gates:
+  - {when: net_worth <= 0, effect: strength = Red, overall = Red}
+  - {when: cfo < 0 for two consecutive years, effect: cap strength and efficiency at Yellow}
+basis_policy: {average_if_prior_year_exists: true, industry_sample_ratio_range: [0.9, 1.1]}
+benchmark_status_rules: {coverage_ratio_audited_min: 0.5, provisional_never_used_for_rating: true}

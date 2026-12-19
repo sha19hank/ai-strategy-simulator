@@ -45,19 +45,33 @@ jobs:
       - name: Lint (ruff)
         working-directory: version2
         run: |
-          if find engine ingest benchmarks api tests -name "*.py" 2>/dev/null | grep -q .; then
-            ruff check engine ingest benchmarks api tests
+          TARGETS=()
+          for d in engine ingest benchmarks api tests; do
+            if [ -d "$d" ] && find "$d" -name "*.py" 2>/dev/null | grep -q .; then
+              TARGETS+=("$d")
+            fi
+          done
+          if [ "${#TARGETS[@]}" -gt 0 ]; then
+            echo "Linting: ${TARGETS[*]}"
+            ruff check "${TARGETS[@]}"
           else
-            echo "No V2 Python source files yet — skipping ruff (M0)."
+            echo "No V2 Python source files yet — skipping ruff."
           fi
 
       - name: Type check (mypy)
         working-directory: version2
         run: |
-          if find engine ingest benchmarks api -name "*.py" 2>/dev/null | grep -q .; then
-            mypy --config-file pyproject.toml engine ingest benchmarks api
+          TARGETS=()
+          for d in engine ingest benchmarks api; do
+            if [ -d "$d" ] && find "$d" -name "*.py" 2>/dev/null | grep -q .; then
+              TARGETS+=("$d")
+            fi
+          done
+          if [ "${#TARGETS[@]}" -gt 0 ]; then
+            echo "Type-checking: ${TARGETS[*]}"
+            mypy --config-file pyproject.toml "${TARGETS[@]}"
           else
-            echo "No V2 Python source files yet — skipping mypy (M0)."
+            echo "No V2 Python source files yet — skipping mypy."
           fi
 
       - name: Run V2 test suite (pytest)

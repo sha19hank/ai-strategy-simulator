@@ -2,11 +2,13 @@ import type {
   AdvisorResult,
   BenchmarksResponse,
   ColumnMapping,
+  CompanyRatingResponse,
   DataRequirementsResponse,
   IndustryOverview,
   InspectUploadResponse,
   MethodologySpecResponse,
   MetricSeriesResponse,
+  SessionMetaResponse,
   ValidateUploadResponse,
 } from "./types";
 
@@ -84,4 +86,19 @@ export const api = {
     fetchJson<{ deleted: boolean; session_id: string }>(`/v1/sessions/${sessionId}`, {
       method: "DELETE",
     }),
+  createDemoSession: () =>
+    fetchJson<SessionMetaResponse & { ttl_seconds: number }>("/v1/sessions/demo", {
+      method: "POST",
+    }),
+  getSessionMeta: (sessionId: string) =>
+    fetchJson<SessionMetaResponse>(`/v1/sessions/${sessionId}`),
+  rateSession: (sessionId: string, fy: number, y0?: number | null) =>
+    fetchJson<CompanyRatingResponse>(`/v1/sessions/${sessionId}/rate`, {
+      method: "POST",
+      body: JSON.stringify({ fy, y0: y0 ?? null }),
+    }),
+  reportCsvUrl: (sessionId: string, fy: number) =>
+    `${API_BASE_URL}/v1/sessions/${sessionId}/report.csv?fy=${fy}`,
+  reportHtmlUrl: (sessionId: string, fy: number, y0?: number | null) =>
+    `${API_BASE_URL}/v1/sessions/${sessionId}/report.html?fy=${fy}${y0 ? `&y0=${y0}` : ""}`,
 };

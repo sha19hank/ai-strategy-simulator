@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Download, Shield, Trash2, Upload } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Download, Shield, Trash2, Upload } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { SignalBadge } from "@/components/ui/SignalBadge";
@@ -445,11 +446,19 @@ export default function DataLabPage() {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-200 bg-[var(--signal-green-bg)] px-4 py-3 text-xs text-[var(--signal-green)]">
               <span className="flex items-center gap-2 font-medium">
                 <CheckCircle2 className="h-4 w-4" />
-                Ready for M7 Company Rating — stored strictly in RAM (Ephemeral TTL).
+                Ready for Company Rating — stored strictly in RAM (Ephemeral TTL).
               </span>
-              <code className="rounded bg-white/80 px-2 py-0.5 font-mono text-[11px] text-[var(--ink-primary)]">
-                session: {validation.session_id.slice(0, 12)}…
-              </code>
+              <div className="flex items-center gap-2">
+                <code className="rounded bg-white/80 px-2 py-0.5 font-mono text-[11px] text-[var(--ink-primary)]">
+                  session: {validation.session_id.slice(0, 12)}…
+                </code>
+                <Link
+                  href={`/rate?session_id=${encodeURIComponent(validation.session_id)}`}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-95"
+                >
+                  Rate this company <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
             </div>
           )}
 

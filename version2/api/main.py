@@ -16,6 +16,7 @@ from version2.api.ratelimit import RateLimiter, RateLimitExceeded
 from version2.api.repos import BenchmarkRepo
 from version2.api.routes.data_lab import router as data_lab_router
 from version2.api.routes.industry import router as industry_router
+from version2.api.routes.sessions import router as sessions_router
 from version2.api.sessions import EphemeralSessionStore
 from version2.ingest.publisher import DEFAULT_DERIVED_DIR
 
@@ -81,6 +82,7 @@ def create_app(
     register_exception_handlers(app, logger)
     app.include_router(industry_router)
     app.include_router(data_lab_router)
+    app.include_router(sessions_router)
     return app
 
 

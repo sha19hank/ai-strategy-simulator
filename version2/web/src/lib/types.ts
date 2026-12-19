@@ -184,3 +184,89 @@ export interface ValidateUploadResponse {
   privacy_mode: string;
   ttl_seconds: number | null;
 }
+
+export interface SessionMetaResponse {
+  session_id: string;
+  company_name: string;
+  available_fys: number[];
+  basis: string;
+  statement_status: string;
+  segment: string | null;
+  privacy_mode: string;
+}
+
+export interface RatedIndicator {
+  value: number | null;
+  benchmark: number | null;
+  gap: number | null;
+  tau: number | null;
+  colour: "Green" | "Yellow" | "Red" | "n/a" | string;
+  probs: Record<string, number>;
+  modal_prob: number;
+  dispersion_source: string;
+  x_to_green: number | null;
+  flag?: string;
+  display?: string;
+  tag?: string;
+  critical_breach?: boolean;
+}
+
+export interface RatedPillar {
+  score: number;
+  colour: string;
+  n: number;
+  gated: boolean;
+  forced?: string;
+}
+
+export interface RatingInsight {
+  code: string;
+  severity: "info" | "attention" | "critical" | string;
+  title: string;
+  body: string;
+  related_metrics: string[];
+}
+
+export interface TwoLevelRow {
+  factor: string;
+  industry_pp: number;
+  specific_pp: number;
+  total_pp: number;
+}
+
+export interface CompanyRatingResponse {
+  session_id: string;
+  company_name: string;
+  available_fys: number[];
+  segment: string | null;
+  statement_status: string;
+  accounting_basis: string;
+  rating: {
+    fy: number;
+    basis: string;
+    overall: string;
+    partial: string[];
+    pillars: Record<string, RatedPillar>;
+    indicators: Record<string, RatedIndicator>;
+    confidence: number;
+    confidence_label: string;
+    confidence_components: Record<string, number>;
+    notes: string[];
+    method_version: string;
+    spec_hash: string;
+    engine_version: string;
+    data_version: string;
+    benchmark_id: string;
+    dispersion_source: string;
+    dispersion_basis: string;
+    privacy_mode: string;
+  };
+  insights: RatingInsight[];
+  relative_dupont: Record<string, number> | null;
+  two_level_attribution: {
+    y0: number;
+    y1: number;
+    rows: TwoLevelRow[];
+  } | null;
+  caveats: string[];
+}

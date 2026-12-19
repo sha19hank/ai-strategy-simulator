@@ -141,3 +141,46 @@ export interface DataRequirementsResponse {
   unlock_rules: Record<string, { required_fields: string[]; min_years: number }>;
   fields: Array<Record<string, string>>;
 }
+
+export interface ColumnMapping {
+  raw_header: string;
+  canonical_field: string | null;
+  match_type: "exact" | "synonym" | "none" | string;
+  confidence: number;
+}
+
+export interface AdvisorResult {
+  indicators: Record<string, { unlocked: boolean; missing_fields: string[]; needs_years: number }>;
+  pillars_rateable: string[];
+  estimated_completeness: number;
+  overall_rateable: boolean;
+  next_best_fields: string[];
+}
+
+export interface InspectUploadResponse {
+  file_type: string;
+  row_count: number;
+  headers: string[];
+  mappings: ColumnMapping[];
+  rows: Array<Record<string, string | number | null>>;
+  advisor: AdvisorResult;
+}
+
+export interface ValidationIssue {
+  level: "error" | "warn" | "info" | string;
+  code: string;
+  msg: string;
+  fy: number | null;
+}
+
+export interface ValidateUploadResponse {
+  valid: boolean;
+  error_count: number;
+  warn_count: number;
+  issues: ValidationIssue[];
+  advisor: AdvisorResult;
+  normalized_rows: Array<Record<string, string | number | null>>;
+  session_id: string | null;
+  privacy_mode: string;
+  ttl_seconds: number | null;
+}

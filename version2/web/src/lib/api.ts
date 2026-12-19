@@ -1,18 +1,27 @@
 import type {
+  AdvisorResult,
   BenchmarksResponse,
+  ColumnMapping,
   DataRequirementsResponse,
   IndustryOverview,
+  InspectUploadResponse,
   MethodologySpecResponse,
   MetricSeriesResponse,
+  ValidateUploadResponse,
 } from "./types";
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://127.0.0.1:8000";
 
-async function fetchJson<T>(path: string): Promise<T> {
+async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     cache: "no-store",
-    headers: { Accept: "application/json" },
+    ...init,
+    headers: {
+      Accept: "application/json",
+      ...(init?.body instanceof FormData ? {} : init?.body ? { "Content-Type": "application/json" } : {}),
+      ...(init?.headers ?? {}),
+    },
   });
   if (!res.ok) {
     let detail = `${res.status} ${res.statusText}`;
@@ -39,4 +48,40 @@ export const api = {
     fetchJson<MethodologySpecResponse>(`/v1/methodology/spec/${version}`),
   getDataRequirements: () => fetchJson<DataRequirementsResponse>("/v1/data-requirements"),
   templateUrl: (tier: "minimum" | "full") => `${API_BASE_URL}/v1/templates/${tier}.csv`,
+
+  mapHeaders: (headers: string[]) =>
+    fetchJson<{ mappings: ColumnMapping[] }>("/v1/data-lab/map", {
+      method: "POST",
+      body: JSON.stringify({ headers }),
+    }),
+  advise: (haveFields: string[], nYears: number) =>
+    fetchJson<AdvisorResult>("/v1/data-lab/advise", {
+      method: "POST",
+      body: JSON.stringify({ have_fields: haveFields, n_years: nYears }),
+    }),
+  inspectFile: (file: File) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    return fetchJson<InspectUploadResponse>("/v1/data-lab/inspect", {
+      method: "POST",
+      body: fd,
+    });
+  },
+  validateData: (payload: {
+    rows: Array<Record<string, string | number | null>>;
+    column_map: Record<string, string>;
+    unit: string;
+    basis: string;
+    statement_status: string;
+    segment: string | null;
+    company_name: string | null;
+  }) =>
+    fetchJson<ValidateUploadResponse>("/v1/data-lab/validate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  deleteSession: (sessionId: string) =>
+    fetchJson<{ deleted: boolean; session_id: string }>(`/v1/sessions/${sessionId}`, {
+      method: "DELETE",
+    }),
 };

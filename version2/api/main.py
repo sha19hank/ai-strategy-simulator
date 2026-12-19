@@ -14,7 +14,9 @@ from version2.api.errors import problem_response, register_exception_handlers
 from version2.api.privacy import SafeLogger
 from version2.api.ratelimit import RateLimiter, RateLimitExceeded
 from version2.api.repos import BenchmarkRepo
+from version2.api.routes.data_lab import router as data_lab_router
 from version2.api.routes.industry import router as industry_router
+from version2.api.sessions import EphemeralSessionStore
 from version2.ingest.publisher import DEFAULT_DERIVED_DIR
 
 
@@ -28,6 +30,7 @@ def create_app(
     logger = SafeLogger()
     limiter = RateLimiter(max_requests=cfg.rate_limit_per_minute, window_seconds=60.0)
     repo = BenchmarkRepo(derived_dir=derived_dir or DEFAULT_DERIVED_DIR, pack_id="pharma_in")
+    ephemeral_store = EphemeralSessionStore(ttl_seconds=cfg.ephemeral_ttl_seconds)
 
     app = FastAPI(
         title="AI Strategy Simulator — V2 API",
@@ -38,6 +41,7 @@ def create_app(
     app.state.logger = logger
     app.state.rate_limiter = limiter
     app.state.benchmark_repo = repo
+    app.state.ephemeral_store = ephemeral_store
 
     app.add_middleware(
         CORSMiddleware,
@@ -76,6 +80,7 @@ def create_app(
 
     register_exception_handlers(app, logger)
     app.include_router(industry_router)
+    app.include_router(data_lab_router)
     return app
 
 

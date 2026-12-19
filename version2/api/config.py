@@ -23,6 +23,9 @@ class Settings:
     ephemeral_ttl_seconds: int
     rate_limit_per_minute: int
     allow_pool_contributions: bool
+    max_upload_bytes: int = 5 * 1024 * 1024
+    max_upload_rows: int = 200
+    max_upload_cols: int = 100
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -44,4 +47,7 @@ class Settings:
             ephemeral_ttl_seconds=int(os.getenv("EPHEMERAL_TTL_SECONDS", "3600")),
             rate_limit_per_minute=int(os.getenv("RATE_LIMIT_PER_MINUTE", "60")),
             allow_pool_contributions=os.getenv("ALLOW_POOL_CONTRIBUTIONS", "false").lower() == "true",
+            max_upload_bytes=int(os.getenv("MAX_UPLOAD_BYTES", str(5 * 1024 * 1024))),
+            max_upload_rows=int(os.getenv("MAX_UPLOAD_ROWS", "200")),
+            max_upload_cols=int(os.getenv("MAX_UPLOAD_COLS", "100")),
         )

@@ -301,7 +301,12 @@ function RatePageInner() {
                     <th className="py-2 pr-3">Gap</th>
                     <th className="py-2 pr-3">τ</th>
                     <th className="py-2 pr-3">Signal</th>
-                    <th className="py-2 pr-3 w-36">Stability (G/Y/R)</th>
+                    <th
+                      className="w-40 cursor-help py-2 pr-3 underline decoration-dotted underline-offset-4"
+                      title="P(Green) / P(Yellow) / P(Red): share of 4,000 stability stress-test draws staying in each colour — NOT the ratio's value."
+                    >
+                      Signal Stability
+                    </th>
                     <th className="py-2">Δ to Green</th>
                   </tr>
                 </thead>
@@ -337,10 +342,15 @@ function RatePageInner() {
                         </td>
                         <td className="py-2.5 pr-3">
                           {Object.keys(row.probs || {}).length > 0 ? (
-                            <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]" title={`G ${pG.toFixed(0)}% / Y ${pY.toFixed(0)}% / R ${pR.toFixed(0)}%`}>
-                              <div style={{ width: `${pG}%` }} className="bg-[var(--signal-green)]" />
-                              <div style={{ width: `${pY}%` }} className="bg-amber-500" />
-                              <div style={{ width: `${pR}%` }} className="bg-[var(--signal-red)]" />
+                            <div className="space-y-1">
+                              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]" title={`Signal stability across 4,000 draws: Green ${pG.toFixed(0)}% / Yellow ${pY.toFixed(0)}% / Red ${pR.toFixed(0)}%`}>
+                                <div style={{ width: `${pG}%` }} className="bg-[var(--signal-green)]" />
+                                <div style={{ width: `${pY}%` }} className="bg-amber-500" />
+                                <div style={{ width: `${pR}%` }} className="bg-[var(--signal-red)]" />
+                              </div>
+                              <div className="text-[10px] text-[var(--ink-muted)]">
+                                {pG.toFixed(0)}% G · {pY.toFixed(0)}% Y · {pR.toFixed(0)}% R
+                              </div>
                             </div>
                           ) : (
                             <span className="text-[var(--ink-muted)]">—</span>

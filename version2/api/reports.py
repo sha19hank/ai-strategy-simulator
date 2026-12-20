@@ -192,6 +192,7 @@ def render_rating_html(
 
   <section>
   <h2>Indicator Breakdown</h2>
+  <p style="font-size:11px;color:#64748b;margin:0 0 8px"><em>Note:</em> <strong>P(Green)</strong> is signal stability across 4,000 tolerance/coverage stress-test draws — not the financial ratio itself (e.g., DemoPharma ROE is 20.00%, staying Green in 100% of draws).</p>
   <table><thead><tr><th>Indicator</th><th>Value</th><th>Benchmark</th><th>Gap</th><th style="text-transform:none">τ</th><th>Signal</th><th>P(Green)</th><th>Δ to Green</th></tr></thead><tbody>{ind_rows}</tbody></table>
   </section>
 

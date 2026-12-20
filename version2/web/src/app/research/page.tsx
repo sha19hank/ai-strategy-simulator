@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import { TrendChart } from "@/components/charts/TrendChart";
 import { Card } from "@/components/ui/Card";
+import { ChartExplainDrawer } from "@/components/ui/ChartExplainDrawer";
 import { SignalBadge } from "@/components/ui/SignalBadge";
 import { ApiErrorState, LoadingSkeleton } from "@/components/ui/States";
 import { api } from "@/lib/api";
+import { METRIC_GLOSSARY } from "@/lib/glossary";
 import type { IndustryOverview, MetricSeriesResponse } from "@/lib/types";
 
 const METRIC_OPTIONS = [
@@ -72,8 +74,26 @@ export default function ResearchPage() {
 
       <Card
         title={`${selected.label} — FY2017 to FY2026`}
-        subtitle="Amber markers denote provisional years (low coverage). Drag bottom slider or scroll to zoom."
-        action={<SignalBadge label={`Mode: ${series.cmie_display_mode}`} />}
+        subtitle="Amber markers denote provisional years (low coverage). Drag bottom slider or scroll to zoom. Hover vertical dashed lines for full event notes."
+        action={
+          <div className="flex items-center gap-2">
+            <ChartExplainDrawer
+              title={METRIC_GLOSSARY[selected.id]?.label ?? selected.label}
+              takeaway={METRIC_GLOSSARY[selected.id]?.short ?? "Tracks how this industry metric evolved over the last decade."}
+              howToRead={[
+                "Blue smooth line tracks audited aggregate corporate ratios computed from raw sums.",
+                "Amber dot marks incomplete provisional years (FY2026) — inspect with caution.",
+                "Vertical dashed lines show structural policy/macro events; hover them for full context.",
+                "Scroll on the chart or drag the bottom slider to zoom into any year range.",
+              ]}
+              watchOut={[
+                METRIC_GLOSSARY[selected.id]?.trap ?? "Always compare alongside margin, cash flow, and balance-sheet strength.",
+              ]}
+              formula={METRIC_GLOSSARY[selected.id]?.formula}
+            />
+            <SignalBadge label={series.cmie_display_mode === "derived_only" ? "Ratios view" : "Full local"} />
+          </div>
+        }
       >
         <TrendChart
           label={selected.label}
@@ -83,14 +103,22 @@ export default function ResearchPage() {
         />
       </Card>
 
-      <Card title="Data Table" subtitle="Exact annual series returned by FastAPI.">
+      <Card
+        title="Data Table"
+        subtitle="Exact annual series returned by FastAPI. 'average' uses the 2-year mean of Assets/Equity (matches CMIE); 'closing' uses year-end balance only (used when the prior year is missing or sample count shifts sharply, like FY2017 & FY2026)."
+      >
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[var(--border-subtle)] text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
               <tr>
                 <th className="py-2 pr-4">FY</th>
                 <th className="py-2 pr-4">Value</th>
-                <th className="py-2 pr-4">Basis</th>
+                <th
+                  className="py-2 pr-4 cursor-help underline decoration-dotted underline-offset-4"
+                  title="average = (balance_t + balance_{t-1}) / 2; closing = year-end balance_t only (safe when prior year is missing or sample count jumps >10%, e.g. FY2026)."
+                >
+                  Basis
+                </th>
                 <th className="py-2 pr-4">Status</th>
                 <th className="py-2">Coverage</th>
               </tr>

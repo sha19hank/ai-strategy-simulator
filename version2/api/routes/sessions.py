@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from version2.api.display import sanitize_json
 from version2.api.errors import ApiProblemError
 from version2.api.reports import render_rating_csv, render_rating_html
+from version2.api.samples import list_archetypes, load_archetype_frame
 from version2.benchmarks import IndustryBenchmarkProvider
 from version2.engine import (
     compute_metrics,
@@ -143,6 +144,66 @@ def _compute_full_rating(
     caveats = [str(c) for c in (pack.get("caveats") or [])]
     company_name = str(payload.get("company_name") or "Uploaded Company")
 
+    # Build Research-style Company vs Industry comparison series across all 13 metrics
+    comp_metrics = (
+        "roe", "op_margin", "pm", "at", "em", "sales_growth",
+        "de", "icr", "current_ratio", "cfo_pat", "inv_days", "rec_days", "rd_sales",
+    )
+    comparison_series: list[dict[str, Any]] = []
+    for yr_raw in sorted(company.index):
+        yr = int(yr_raw)
+        row_out: dict[str, Any] = {
+            "fy": yr,
+            "status": str(industry.loc[yr, "status"]) if yr in industry.index else "unbenchmarked",
+        }
+        for col in comp_metrics:
+            cval = mc_auto.loc[yr, col] if col in mc_auto.columns else None
+            ival = mi_auto.loc[yr, col] if (yr in mi_auto.index and col in mi_auto.columns) else None
+            row_out[f"company_{col}"] = float(cval) if cval is not None and pd.notna(cval) else None
+            row_out[f"industry_{col}"] = float(ival) if ival is not None and pd.notna(ival) else None
+        comparison_series.append(row_out)
+
+    # Live tau breakdown so clicking any indicator row explains EXACTLY how tau was derived
+    ind_map = spec.indicator_map()
+    kappa = spec.kappa_history if bench.dispersion_source == "industry_history" else spec.kappa_peer
+    tau_breakdown: dict[str, dict[str, Any]] = {}
+    for ind_id, r_row in rating.get("indicators", {}).items():
+        b_entry = bench.indicators.get(ind_id)
+        ispec = ind_map.get(ind_id)
+        if b_entry is None:
+            continue
+        floor_val = ispec.floor if ispec is not None else 1.0
+        rel_val = spec.rel_floor * abs(b_entry.value) if bench.dispersion_source == "industry_history" else 0.0
+        sig_term = kappa * b_entry.sigma
+        tau_val = max(sig_term, floor_val, rel_val)
+        driver = "sigma" if sig_term >= floor_val and sig_term >= rel_val else ("rel_10%" if rel_val >= floor_val else "floor")
+        tau_breakdown[ind_id] = {
+            "kappa": kappa,
+            "sigma": float(b_entry.sigma),
+            "kappa_sigma": float(sig_term),
+            "floor": float(floor_val),
+            "rel_10": float(rel_val),
+            "tau": float(tau_val),
+            "driver": driver,
+            "colour": r_row.get("colour"),
+            "n_obs": int(b_entry.n_obs),
+            "direction": ispec.direction if ispec is not None else 1,
+            "pillar": ispec.pillar if ispec is not None else "profitability",
+        }
+
+    # Exact member scores inside each pillar so clicking a pillar card shows its math
+    score_map = {"Green": 1, "Yellow": 0, "Red": -1}
+    pillar_members: dict[str, list[dict[str, Any]]] = {}
+    for ind_id, r_row in rating.get("indicators", {}).items():
+        ispec = ind_map.get(ind_id)
+        p_name = "profitability" if ind_id == "roa" else (ispec.pillar if ispec else None)
+        d = 1 if ind_id == "roa" else (ispec.direction if ispec else 0)
+        col = str(r_row.get("colour"))
+        if p_name and d != 0 and col in score_map:
+            pillar_members.setdefault(p_name, []).append(
+                {"indicator": ind_id, "colour": col, "score": score_map[col]}
+            )
+
     result = sanitize_json(
         {
             "session_id": session_id,
@@ -155,26 +216,46 @@ def _compute_full_rating(
             "insights": insights,
             "relative_dupont": rel_dupont,
             "two_level_attribution": two_level,
+            "comparison_series": comparison_series,
+            "regime_breaks": pack.get("regime_breaks", []),
+            "tau_breakdown": tau_breakdown,
+            "pillar_members": pillar_members,
             "caveats": caveats,
         }
     )
     return result, company_name, caveats
 
 
+@router.get("/v1/sessions/archetypes", tags=["sessions"])
+def get_demo_archetypes() -> JSONResponse:
+    """List the 5 synthetic sample archetypes available for instant testing."""
+    return JSONResponse(content={"archetypes": list_archetypes()})
+
+
 @router.post("/v1/sessions/demo", tags=["sessions"])
-def create_demo_session(request: Request) -> JSONResponse:
-    """Load the synthetic DemoPharma fixture into an Ephemeral session for instant testing."""
-    demo_path = REF_KIT_DIR / "sample_company_DemoPharma.csv"
-    df = pd.read_csv(demo_path)
+def create_demo_session(
+    request: Request,
+    archetype: str = Query(default="demopharma"),
+) -> JSONResponse:
+    """Load a synthetic sample archetype into an Ephemeral session for instant testing."""
+    try:
+        df, meta = load_archetype_frame(archetype)
+    except KeyError as exc:
+        raise ApiProblemError(
+            status=404,
+            code="ARCHETYPE_NOT_FOUND",
+            title="Unknown sample archetype",
+            detail=str(exc),
+        ) from exc
     records = df.where(pd.notna(df), None).to_dict(orient="records")
     store = request.app.state.ephemeral_store
     sess = store.create(
         {
             "mode": "ephemeral",
-            "company_name": "DemoPharma (synthetic)",
+            "company_name": meta["company_name"],
             "basis": "standalone",
-            "statement_status": "audited",
-            "segment": "api",
+            "statement_status": meta["statement_status"],
+            "segment": meta["segment"],
             "unit_internal": "inr_million",
             "rows": sanitize_json(records),
         }
@@ -183,7 +264,8 @@ def create_demo_session(request: Request) -> JSONResponse:
     return JSONResponse(
         content={
             "session_id": sess.session_id,
-            "company_name": "DemoPharma (synthetic)",
+            "archetype": meta["id"],
+            "company_name": meta["company_name"],
             "available_fys": fys,
             "privacy_mode": "ephemeral",
             "ttl_seconds": request.app.state.settings.ephemeral_ttl_seconds,

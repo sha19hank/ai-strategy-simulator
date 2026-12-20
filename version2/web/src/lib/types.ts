@@ -164,6 +164,8 @@ export interface InspectUploadResponse {
   mappings: ColumnMapping[];
   rows: Array<Record<string, string | number | null>>;
   advisor: AdvisorResult;
+  suggested_unit?: string | null;
+  likely_transposed?: boolean;
 }
 
 export interface ValidationIssue {
@@ -234,6 +236,35 @@ export interface TwoLevelRow {
   total_pp: number;
 }
 
+export interface TauBreakdownEntry {
+  kappa: number;
+  sigma: number;
+  kappa_sigma: number;
+  floor: number;
+  rel_10: number;
+  tau: number;
+  driver: string;
+  colour: string;
+  n_obs: number;
+  direction: number;
+  pillar: string;
+}
+
+export interface PillarMemberEntry {
+  indicator: string;
+  colour: string;
+  score: number;
+}
+
+export interface SampleArchetypeMeta {
+  id: string;
+  label: string;
+  company_name: string;
+  segment: string;
+  statement_status: string;
+  tagline: string;
+}
+
 export interface CompanyRatingResponse {
   session_id: string;
   company_name: string;
@@ -268,6 +299,10 @@ export interface CompanyRatingResponse {
     y1: number;
     rows: TwoLevelRow[];
   } | null;
+  comparison_series?: Array<Record<string, number | string | null>>;
+  regime_breaks?: RegimeBreak[];
+  tau_breakdown?: Record<string, TauBreakdownEntry>;
+  pillar_members?: Record<string, PillarMemberEntry[]>;
   caveats: string[];
 }
 

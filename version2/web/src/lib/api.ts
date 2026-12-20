@@ -12,6 +12,7 @@ import type {
   MethodologySpecResponse,
   MetricSeriesResponse,
   PeersPreviewResponse,
+  SampleArchetypeMeta,
   SavedWorkspaceSummary,
   SessionMetaResponse,
   ValidateUploadResponse,
@@ -74,6 +75,16 @@ export const api = {
       body: fd,
     });
   },
+  inspectText: (text: string) =>
+    fetchJson<InspectUploadResponse>("/v1/data-lab/inspect-text", {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    }),
+  transposeTable: (headers: string[], rows: Array<Record<string, string | number | null>>) =>
+    fetchJson<InspectUploadResponse>("/v1/data-lab/transpose", {
+      method: "POST",
+      body: JSON.stringify({ headers, rows }),
+    }),
   validateData: (payload: {
     rows: Array<Record<string, string | number | null>>;
     column_map: Record<string, string>;
@@ -91,10 +102,13 @@ export const api = {
     fetchJson<{ deleted: boolean; session_id: string }>(`/v1/sessions/${sessionId}`, {
       method: "DELETE",
     }),
-  createDemoSession: () =>
-    fetchJson<SessionMetaResponse & { ttl_seconds: number }>("/v1/sessions/demo", {
-      method: "POST",
-    }),
+  listArchetypes: () =>
+    fetchJson<{ archetypes: SampleArchetypeMeta[] }>("/v1/sessions/archetypes"),
+  createDemoSession: (archetype = "demopharma") =>
+    fetchJson<SessionMetaResponse & { ttl_seconds: number; archetype?: string }>(
+      `/v1/sessions/demo?archetype=${encodeURIComponent(archetype)}`,
+      { method: "POST" }
+    ),
   getSessionMeta: (sessionId: string) =>
     fetchJson<SessionMetaResponse>(`/v1/sessions/${sessionId}`),
   rateSession: (sessionId: string, fy: number, y0?: number | null) =>

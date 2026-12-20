@@ -1,6 +1,17 @@
 "use client";
 
-import { AlertTriangle, ArrowRight, CheckCircle2, Download, Shield, Trash2, Upload } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeftRight,
+  ArrowRight,
+  CheckCircle2,
+  ClipboardPaste,
+  Download,
+  FileSpreadsheet,
+  Shield,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Card } from "@/components/ui/Card";
@@ -13,32 +24,11 @@ import type {
 } from "@/lib/types";
 
 const CANONICAL_OPTIONS = [
-  "",
-  "fy",
-  "sales",
-  "pat",
-  "total_assets",
-  "net_worth",
-  "pbt",
-  "finance_cost",
-  "depreciation",
-  "other_income",
-  "income_tax",
-  "exceptional_items",
-  "total_borrowings",
-  "current_assets",
-  "current_liabilities",
-  "inventories",
-  "trade_receivables",
-  "cash_and_bank",
-  "cfo",
-  "capex",
-  "rd_expense",
-  "employee_cost",
-  "raw_material_cost",
-  "power_fuel",
-  "selling_distribution",
-  "export_revenue",
+  "", "fy", "sales", "pat", "total_assets", "net_worth", "pbt", "finance_cost",
+  "depreciation", "other_income", "income_tax", "exceptional_items", "total_borrowings",
+  "current_assets", "current_liabilities", "inventories", "trade_receivables",
+  "cash_and_bank", "cfo", "capex", "rd_expense", "employee_cost", "raw_material_cost",
+  "power_fuel", "selling_distribution", "export_revenue",
 ];
 
 const SEGMENTS = [
@@ -51,12 +41,32 @@ const SEGMENTS = [
   { value: "mixed", label: "Diversified / Mixed" },
 ];
 
+const FIELD_UNLOCK_HINTS: Record<string, string> = {
+  pbt: "Unlocks Interest Coverage, Tax Burden & 5-factor DuPont",
+  finance_cost: "Unlocks Interest Coverage & Financial Strength pillar",
+  depreciation: "Helps strip non-cash costs for Operating Margin",
+  other_income: "Helps isolate core Operating Margin from treasury income",
+  total_borrowings: "Unlocks Debt / Equity ratio",
+  current_assets: "Unlocks Current Ratio liquidity check",
+  current_liabilities: "Unlocks Current Ratio liquidity check",
+  cfo: "Unlocks Cash Conversion (CFO/PAT) & cash-burn safety gate",
+  inventories: "Unlocks Inventory Days",
+  trade_receivables: "Unlocks Receivable Days",
+  rd_expense: "Unlocks R&D intensity context vs pharma average",
+};
+
 export default function DataLabPage() {
+  const [headers, setHeaders] = useState<string[]>([]);
   const [rows, setRows] = useState<Array<Record<string, string | number | null>>>([]);
   const [mappings, setMappings] = useState<ColumnMapping[]>([]);
   const [advisor, setAdvisor] = useState<AdvisorResult | null>(null);
   const [validation, setValidation] = useState<ValidateUploadResponse | null>(null);
-  const [dryRunOnly, setDryRunOnly] = useState(false);
+  const [dryRunToggle, setDryRunToggle] = useState(false);
+  const [dryRunActive, setDryRunActive] = useState(false);
+  const [likelyTransposed, setLikelyTransposed] = useState(false);
+  const [unitHintNote, setUnitHintNote] = useState<string | null>(null);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState("");
 
   const [unit, setUnit] = useState("inr_million");
   const [basis, setBasis] = useState("standalone");
@@ -72,35 +82,83 @@ export default function DataLabPage() {
       .map((m) => m.canonical_field)
       .filter((f): f is string => Boolean(f) && f !== "fy");
     try {
-      const adv = await api.advise(fields, nYears);
-      setAdvisor(adv);
+      setAdvisor(await api.advise(fields, nYears));
     } catch {
       // keep previous advisor
     }
   }
 
-  async function handleFileSelect(file: File | null, headersOnly: boolean) {
+  function applyInspectResult(res: {
+    headers: string[];
+    rows: Array<Record<string, string | number | null>>;
+    mappings: ColumnMapping[];
+    advisor: AdvisorResult;
+    suggested_unit?: string | null;
+    likely_transposed?: boolean;
+  }) {
+    setHeaders(res.headers);
+    setRows(res.rows);
+    setMappings(res.mappings);
+    setAdvisor(res.advisor);
+    setLikelyTransposed(Boolean(res.likely_transposed));
+    setDryRunActive(false);
+    if (res.suggested_unit) {
+      setUnit(res.suggested_unit);
+      setUnitHintNote(`Detected unit hint from header text: ${res.suggested_unit.replace("_", " ").toUpperCase()} (please confirm below).`);
+    } else {
+      setUnitHintNote(null);
+    }
+  }
+
+  async function handleFileSelect(file: File | null) {
     if (!file) return;
     setBusy(true);
     setError(null);
     setValidation(null);
     try {
-      if (headersOnly && file.name.toLowerCase().endsWith(".csv")) {
+      if (dryRunToggle && file.name.toLowerCase().endsWith(".csv")) {
         const text = await file.text();
         const firstLine = text.split(/\r?\n/)[0] ?? "";
-        const headers = firstLine.split(",").map((h) => h.replace(/^"|"$/g, "").trim()).filter(Boolean);
-        const res = await api.mapHeaders(headers);
-        setMappings(res.mappings);
+        const hdrs = firstLine.split(",").map((h) => h.replace(/^"|"$/g, "").trim()).filter(Boolean);
+        const res = await api.mapHeaders(hdrs);
+        setHeaders(hdrs);
         setRows([]);
-        setDryRunOnly(true);
+        setMappings(res.mappings);
+        setDryRunActive(true);
+        setLikelyTransposed(false);
+        setUnitHintNote(null);
         await refreshAdvisor(res.mappings, 3);
       } else {
-        const res = await api.inspectFile(file);
-        setMappings(res.mappings);
-        setRows(res.rows);
-        setAdvisor(res.advisor);
-        setDryRunOnly(false);
+        applyInspectResult(await api.inspectFile(file));
       }
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handlePasteInspect() {
+    if (!pasteText.trim()) return;
+    setBusy(true);
+    setError(null);
+    setValidation(null);
+    try {
+      applyInspectResult(await api.inspectText(pasteText));
+      setPasteOpen(false);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleTranspose() {
+    if (!headers.length || !rows.length) return;
+    setBusy(true);
+    setError(null);
+    try {
+      applyInspectResult(await api.transposeTable(headers, rows));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -161,37 +219,20 @@ export default function DataLabPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">Data Lab</h1>
-            <SignalBadge label="Ephemeral default (60m RAM)" tone="green" />
-          </div>
-          <p className="mt-1 text-sm text-[var(--ink-muted)]">
-            Upload CSV or XLSX statements, confirm column mapping and units, and unlock rating tiers safely.
-          </p>
+      <header>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight">Data Lab</h1>
+          <SignalBadge label="Private Ephemeral Mode (60m RAM)" tone="green" />
         </div>
-        <div className="flex gap-2">
-          <a
-            href={api.templateUrl("minimum")}
-            className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium hover:border-[var(--border-strong)]"
-          >
-            <Download className="h-3.5 w-3.5" /> minimum.csv
-          </a>
-          <a
-            href={api.templateUrl("full")}
-            className="inline-flex items-center gap-1.5 rounded-[var(--radius-control)] bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-95"
-          >
-            <Download className="h-3.5 w-3.5" /> full.csv
-          </a>
-        </div>
+        <p className="mt-1 text-sm text-[var(--ink-muted)]">
+          Upload a CSV/Excel statement (or paste from Excel), confirm column mapping &amp; units, and unlock your company rating.
+        </p>
       </header>
 
-      <div className="flex items-center gap-2.5 rounded-xl border border-teal-200/70 bg-[var(--signal-green-bg)] px-4 py-3 text-xs text-[var(--signal-green)]">
+      <div className="flex items-center gap-2.5 rounded-xl border border-teal-200/70 bg-[var(--signal-green-bg)] px-4 py-2.5 text-xs text-[var(--signal-green)]">
         <Shield className="h-4 w-4 shrink-0" />
         <span>
-          <strong>Privacy guarantee:</strong> Files are checked for macros, formulas, and injection;
-          names and financial values are never logged or mixed into industry benchmarks.
+          Macros, formulas, and injection are blocked automatically. Names and numbers are never logged or added to industry benchmarks.
         </span>
       </div>
 
@@ -202,108 +243,189 @@ export default function DataLabPage() {
         </div>
       )}
 
+      {/* Exact 2-card top layout matching sketch: [ Upload ] | [ CSV Format: minimum / full ] */}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card
-          title="1. Upload Statement (.csv or .xlsx)"
-          subtitle="5 MB limit · static values only (no macros or formulas)."
+          title="1. Upload Your Statement"
+          subtitle="Accepts .csv or .xlsx up to 5 MB (static values, no macros/formulas)."
         >
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <label className="flex flex-1 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] px-4 py-6 text-center transition-colors hover:border-[var(--accent)]">
-              <Upload className="h-5 w-5 text-[var(--accent)]" />
-              <span className="mt-2 text-xs font-medium text-[var(--ink-primary)]">
-                {busy ? "Processing..." : "Full inspect (CSV / XLSX)"}
-              </span>
-              <span className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
-                Parses &amp; auto-maps columns
-              </span>
+          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] px-4 py-8 text-center transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]/40">
+            <Upload className="h-6 w-6 text-[var(--accent)]" />
+            <span className="mt-2.5 text-sm font-medium text-[var(--ink-primary)]">
+              {busy ? "Inspecting file..." : "Drop CSV / XLSX or click to browse"}
+            </span>
+            <span className="mt-1 text-[11px] text-[var(--ink-muted)]">
+              Works with messy headers, FY columns, and negative numbers
+            </span>
+            <input
+              type="file"
+              accept=".csv,.xlsx"
+              className="hidden"
+              onChange={(e) => void handleFileSelect(e.target.files?.[0] ?? null)}
+            />
+          </label>
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-[var(--ink-secondary)]">
               <input
-                type="file"
-                accept=".csv,.xlsx"
-                className="hidden"
-                onChange={(e) => void handleFileSelect(e.target.files?.[0] ?? null, false)}
+                type="checkbox"
+                checked={dryRunToggle}
+                onChange={(e) => setDryRunToggle(e.target.checked)}
+                className="rounded accent-[var(--accent)]"
               />
+              <span title="Reads ONLY the CSV column names inside your browser without uploading any financial numbers.">
+                Privacy dry-run (CSV headers only)
+              </span>
             </label>
 
-            <label className="flex flex-1 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-6 text-center transition-colors hover:border-[var(--accent)]">
-              <Shield className="h-5 w-5 text-[var(--signal-green)]" />
-              <span className="mt-2 text-xs font-medium text-[var(--ink-primary)]">
-                Header-only dry run (CSV)
-              </span>
-              <span className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
-                Zero numbers leave your browser
-              </span>
-              <input
-                type="file"
-                accept=".csv"
-                className="hidden"
-                onChange={(e) => void handleFileSelect(e.target.files?.[0] ?? null, true)}
-              />
-            </label>
+            <button
+              type="button"
+              onClick={() => setPasteOpen((o) => !o)}
+              className="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:underline"
+            >
+              <ClipboardPaste className="h-3.5 w-3.5" />
+              {pasteOpen ? "Hide paste box" : "Paste from Excel"}
+            </button>
           </div>
-          {mappings.length > 0 && (
-            <p className="mt-3 text-xs text-[var(--ink-muted)]">
-              Loaded {mappings.length} columns{" "}
-              {dryRunOnly ? "(header-only dry run — no rows sent)." : `across ${rows.length} fiscal years.`}
-            </p>
-          )}
-        </Card>
 
-        <Card
-          title="Evidence-Unlock Ladder"
-          subtitle="Live completeness estimate powered by engine.advise()."
-        >
-          {!advisor ? (
-            <p className="py-6 text-xs text-[var(--ink-muted)]">
-              Upload a CSV/XLSX (or run a header-only dry run) to preview unlocked pillars and the
-              highest-value next fields to add.
-            </p>
-          ) : (
-            <div className="space-y-4">
-              <div>
-                <div className="mb-1 flex justify-between text-xs font-medium">
-                  <span>Estimated completeness</span>
-                  <span className="font-mono">{completenessPct}%</span>
-                </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
-                  <div
-                    className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
-                    style={{ width: `${completenessPct}%` }}
-                  />
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                <SignalBadge
-                  label={advisor.overall_rateable ? "Overall rateable" : "Needs ≥ 3 pillars"}
-                  tone={advisor.overall_rateable ? "green" : "yellow"}
-                />
-                {advisor.pillars_rateable.map((p) => (
-                  <SignalBadge key={p} label={p} tone="accent" />
-                ))}
-              </div>
-              {advisor.next_best_fields.length > 0 && (
-                <div>
-                  <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
-                    Next highest-value fields
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 font-mono text-[11px]">
-                    {advisor.next_best_fields.map((f) => (
-                      <span
-                        key={f}
-                        className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5"
-                      >
-                        + {f}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
+          {pasteOpen && (
+            <div className="mt-3 space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+              <textarea
+                rows={4}
+                value={pasteText}
+                onChange={(e) => setPasteText(e.target.value)}
+                placeholder={"fy\tsales\tpat\ttotal_assets\tnet_worth\n2024\t1000\t120\t1500\t900\n2025\t1150\t145\t1650\t1020"}
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-white p-2 font-mono text-[11px]"
+              />
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handlePasteInspect()}
+                className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-95"
+              >
+                Inspect pasted table
+              </button>
             </div>
           )}
         </Card>
+
+        <Card
+          title="CSV Formats & Templates"
+          subtitle="T0–T3 are NOT 4 file formats — they are progressive column layers inside ONE table."
+        >
+          <div className="space-y-3">
+            <a
+              href={api.templateUrl("minimum")}
+              className="flex items-start justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 transition-colors hover:border-[var(--accent)]"
+            >
+              <div className="flex items-start gap-3">
+                <FileSpreadsheet className="mt-0.5 h-5 w-5 shrink-0 text-[var(--signal-green)]" />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-[var(--ink-primary)]">minimum.csv</span>
+                    <SignalBadge label="T0 only" tone="green" />
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
+                    Just <strong>4 numbers per year</strong> (sales, PAT, total assets, net worth). Enough for 3 pillars and a quick partial rating.
+                  </p>
+                </div>
+              </div>
+              <Download className="mt-1 h-4 w-4 shrink-0 text-[var(--ink-muted)]" />
+            </a>
+
+            <a
+              href={api.templateUrl("full")}
+              className="flex items-start justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4 transition-colors hover:border-[var(--accent)]"
+            >
+              <div className="flex items-start gap-3">
+                <FileSpreadsheet className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent)]" />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-[var(--ink-primary)]">full.csv</span>
+                    <SignalBadge label="T0 + T1 + T2 + T3" tone="accent" />
+                  </div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-[var(--ink-secondary)]">
+                    All <strong>24 financial fields</strong> in one file. Unlocks Financial Strength, cash quality, R&amp;D context, and highest confidence.
+                  </p>
+                </div>
+              </div>
+              <Download className="mt-1 h-4 w-4 shrink-0 text-[var(--ink-muted)]" />
+            </a>
+          </div>
+          <p className="mt-3 text-[11px] text-[var(--ink-muted)]">
+            Anything in between works too — just start with T0 and add extra columns whenever you have them.
+          </p>
+        </Card>
       </div>
 
+      {/* Auto-detection helper banners */}
+      {likelyTransposed && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-[var(--signal-yellow-bg)] px-4 py-3 text-xs text-[var(--ink-primary)]">
+          <span>
+            <strong>Transposed layout detected:</strong> your columns look like fiscal years (metrics as rows, like Screener/Annual Report exports).
+          </span>
+          <button
+            type="button"
+            onClick={() => void handleTranspose()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-95"
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5" /> Flip rows &amp; columns
+          </button>
+        </div>
+      )}
+
+      {unitHintNote && (
+        <div className="rounded-xl border border-blue-200/80 bg-[var(--accent-soft)] px-4 py-2.5 text-xs text-[var(--ink-primary)]">
+          {unitHintNote}
+        </div>
+      )}
+
+      {/* Smart Actionable Unlock Panel — ONLY shown once a file/dry-run is loaded! */}
+      {mappings.length > 0 && advisor && (
+        <Card
+          title="What Your Data Unlocks"
+          subtitle={
+            dryRunActive
+              ? "Header-only dry run — zero numbers left your browser."
+              : `Mapped across ${rows.length} fiscal year(s).`
+          }
+          action={
+            <SignalBadge
+              label={advisor.overall_rateable ? `${completenessPct}% complete · Rateable` : "Needs T0 core fields"}
+              tone={advisor.overall_rateable ? "green" : "yellow"}
+            />
+          }
+        >
+          <div className="space-y-4">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+              <div
+                className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
+                style={{ width: `${completenessPct}%` }}
+              />
+            </div>
+
+            {advisor.next_best_fields.length > 0 && (
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {advisor.next_best_fields.slice(0, 3).map((f) => (
+                  <div
+                    key={f}
+                    className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs"
+                  >
+                    <code className="font-mono font-semibold text-[var(--accent)]">+ {f}</code>
+                    <p className="mt-0.5 text-[11px] text-[var(--ink-secondary)]">
+                      {FIELD_UNLOCK_HINTS[f] ?? "Increases indicator coverage & confidence."}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+
+      {/* Column Mapping & Context Confirmation */}
       {mappings.length > 0 && (
-        <Card title="2. Confirm Column Mapping & Context" subtitle="Verify every mapped field, unit, basis, and statement status explicitly.">
+        <Card title="2. Confirm Column Mapping & Context" subtitle="Check every suggested column match, unit, basis, and status before validating.">
           <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <label className="text-xs">
               <span className="mb-1 block font-medium text-[var(--ink-secondary)]">Company label (optional)</span>
@@ -411,7 +533,7 @@ export default function DataLabPage() {
             </table>
           </div>
 
-          {!dryRunOnly && (
+          {!dryRunActive && (
             <div className="mt-5 flex justify-end">
               <button
                 type="button"
@@ -419,7 +541,7 @@ export default function DataLabPage() {
                 onClick={() => void handleValidate()}
                 className="rounded-[var(--radius-control)] bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-50"
               >
-                {busy ? "Validating..." : "Validate & Create Ephemeral Session"}
+                {busy ? "Validating..." : "Validate & Prepare Rating"}
               </button>
             </div>
           )}
@@ -446,19 +568,14 @@ export default function DataLabPage() {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-200 bg-[var(--signal-green-bg)] px-4 py-3 text-xs text-[var(--signal-green)]">
               <span className="flex items-center gap-2 font-medium">
                 <CheckCircle2 className="h-4 w-4" />
-                Ready for Company Rating — stored strictly in RAM (Ephemeral TTL).
+                Checks passed — ready to rate (partial rating is completely fine if some optional fields are missing).
               </span>
-              <div className="flex items-center gap-2">
-                <code className="rounded bg-white/80 px-2 py-0.5 font-mono text-[11px] text-[var(--ink-primary)]">
-                  session: {validation.session_id.slice(0, 12)}…
-                </code>
-                <Link
-                  href={`/rate?session_id=${encodeURIComponent(validation.session_id)}`}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-95"
-                >
-                  Rate this company <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
+              <Link
+                href={`/rate?session_id=${encodeURIComponent(validation.session_id)}`}
+                className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-95"
+              >
+                Rate this company <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
           )}
 

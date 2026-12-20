@@ -9,7 +9,15 @@ from pydantic import BaseModel, Field
 
 from version2.api.display import sanitize_json
 from version2.api.errors import ApiProblemError
-from version2.api.upload import build_canonical_frame, map_columns, parse_upload_bytes
+from version2.api.upload import (
+    build_canonical_frame,
+    detect_unit_hint,
+    is_likely_transposed,
+    map_columns,
+    parse_pasted_text,
+    parse_upload_bytes,
+    transpose_table,
+)
 from version2.engine import advise, load_rating_spec, to_rs_million, validate_upload
 
 router = APIRouter()
@@ -41,6 +49,19 @@ class AdviseRequest(BaseModel):
     n_years: int = Field(ge=0, le=50)
 
 
+class InspectTextRequest(BaseModel):
+    """Pasted CSV/TSV text from Excel or Google Sheets."""
+
+    text: str = Field(min_length=3)
+
+
+class TransposeRequest(BaseModel):
+    """Flip metric-rows × year-columns table into fy-rows × metric-columns."""
+
+    headers: list[str] = Field(min_length=2, max_length=100)
+    rows: list[dict[str, Any]] = Field(min_length=1, max_length=200)
+
+
 class ValidateRequest(BaseModel):
     """Normalized validation + Ephemeral session creation request."""
 
@@ -67,6 +88,26 @@ def data_lab_advise(body: AdviseRequest) -> JSONResponse:
     return JSONResponse(content=sanitize_json(res))
 
 
+def _build_inspect_payload(file_type: str, headers: list[str], rows: list[dict[str, Any]]) -> dict[str, Any]:
+    mappings = map_columns(headers)
+    mapped_fields = {
+        str(m["canonical_field"])
+        for m in mappings
+        if m["canonical_field"] and m["canonical_field"] != "fy"
+    }
+    adv = advise(mapped_fields, len(rows), spec=load_rating_spec())
+    return {
+        "file_type": file_type,
+        "row_count": len(rows),
+        "headers": headers,
+        "mappings": mappings,
+        "rows": rows,
+        "advisor": adv,
+        "suggested_unit": detect_unit_hint(headers),
+        "likely_transposed": is_likely_transposed(headers),
+    }
+
+
 @router.post("/v1/data-lab/inspect", tags=["data-lab"])
 async def data_lab_inspect(request: Request, file: Annotated[UploadFile, File()]) -> JSONResponse:
     """Parse uploaded CSV/XLSX safely (no macros/formulas/injection) and propose column map."""
@@ -79,25 +120,27 @@ async def data_lab_inspect(request: Request, file: Annotated[UploadFile, File()]
         max_rows=settings.max_upload_rows,
         max_cols=settings.max_upload_cols,
     )
-    mappings = map_columns(parsed.headers)
-    mapped_fields = {
-        str(m["canonical_field"])
-        for m in mappings
-        if m["canonical_field"] and m["canonical_field"] != "fy"
-    }
-    adv = advise(mapped_fields, len(parsed.rows), spec=load_rating_spec())
-    return JSONResponse(
-        content=sanitize_json(
-            {
-                "file_type": parsed.file_type,
-                "row_count": len(parsed.rows),
-                "headers": parsed.headers,
-                "mappings": mappings,
-                "rows": parsed.rows,
-                "advisor": adv,
-            }
-        )
+    return JSONResponse(content=sanitize_json(_build_inspect_payload(parsed.file_type, parsed.headers, parsed.rows)))
+
+
+@router.post("/v1/data-lab/inspect-text", tags=["data-lab"])
+def data_lab_inspect_text(body: InspectTextRequest, request: Request) -> JSONResponse:
+    """Parse pasted Excel/Sheets TSV or CSV text with the same hardened security guards."""
+    settings = request.app.state.settings
+    parsed = parse_pasted_text(
+        body.text,
+        max_bytes=settings.max_upload_bytes,
+        max_rows=settings.max_upload_rows,
+        max_cols=settings.max_upload_cols,
     )
+    return JSONResponse(content=sanitize_json(_build_inspect_payload("pasted", parsed.headers, parsed.rows)))
+
+
+@router.post("/v1/data-lab/transpose", tags=["data-lab"])
+def data_lab_transpose(body: TransposeRequest) -> JSONResponse:
+    """Flip a transposed table (metrics as rows, fiscal years as columns) into standard shape."""
+    flipped = transpose_table(body.headers, body.rows)
+    return JSONResponse(content=sanitize_json(_build_inspect_payload(flipped.file_type, flipped.headers, flipped.rows)))
 
 
 @router.post("/v1/data-lab/validate", tags=["data-lab"])

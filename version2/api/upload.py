@@ -23,6 +23,92 @@ _ZIP_MAGIC = b"PK\x03\x04"
 _DANGEROUS_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 _NUMERIC_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 _NORM_RE = re.compile(r"[^a-z0-9]+")
+_FY_HEADER_RE = re.compile(r"^(?:fy\s*|mar[-/\s]*|31[-/\s]*mar[-/\s]*)?(\d{2}|\d{4})$", re.IGNORECASE)
+
+
+def _extract_fy_year(label: str) -> int | None:
+    m = _FY_HEADER_RE.match(label.strip())
+    if not m:
+        return None
+    yr = int(m.group(1))
+    if yr < 100:
+        yr += 2000
+    return yr if 1990 <= yr <= 2100 else None
+
+
+def detect_unit_hint(headers: list[str]) -> str | None:
+    """Detect common Indian financial unit hints embedded in header labels."""
+    joined = " ".join(headers).lower()
+    if re.search(r"\b(crore|crores|cr\.?|inr_crore)\b", joined):
+        return "inr_crore"
+    if re.search(r"\b(lakh|lakhs|lac|lacs|inr_lakh)\b", joined):
+        return "inr_lakh"
+    if re.search(r"\b(million|mn\.?|inr_million)\b", joined):
+        return "inr_million"
+    if re.search(r"\b(thousand|inr_thousand)\b", joined):
+        return "inr_thousand"
+    return None
+
+
+def is_likely_transposed(headers: list[str]) -> bool:
+    """Return True when columns look like fiscal years (metrics as rows, years as columns)."""
+    if len(headers) < 3:
+        return False
+    fy_hits = sum(1 for h in headers[1:] if _extract_fy_year(h) is not None)
+    return fy_hits >= 2 and fy_hits >= (len(headers) - 1) * 0.6
+
+
+def transpose_table(headers: list[str], rows: list[dict[str, Any]]) -> ParsedTable:
+    """Flip a metric-rows × year-columns table into canonical fy-rows × metric-columns."""
+    if not headers or not rows:
+        return ParsedTable(headers=headers, rows=rows, file_type="transposed")
+    label_col = headers[0]
+    new_headers = ["fy"]
+    metric_keys: list[str] = []
+    for r in rows:
+        raw_name = str(r.get(label_col) or "").strip()
+        if not raw_name:
+            continue
+        if raw_name not in metric_keys:
+            metric_keys.append(raw_name)
+    new_headers.extend(metric_keys)
+
+    new_rows: list[dict[str, Any]] = []
+    for col in headers[1:]:
+        fy = _extract_fy_year(col)
+        out_row: dict[str, Any] = {"fy": fy if fy is not None else col}
+        for r in rows:
+            raw_name = str(r.get(label_col) or "").strip()
+            if raw_name:
+                out_row[raw_name] = r.get(col)
+        new_rows.append(out_row)
+    return ParsedTable(headers=new_headers, rows=new_rows, file_type="transposed")
+
+
+def parse_pasted_text(
+    text: str,
+    max_bytes: int = 5 * 1024 * 1024,
+    max_rows: int = 200,
+    max_cols: int = 100,
+) -> ParsedTable:
+    """Safely parse pasted Excel/Sheets TSV or CSV text using the same injection guards."""
+    raw = text.encode("utf-8")
+    if len(raw) > max_bytes:
+        raise ApiProblemError(
+            status=413,
+            code="UPLOAD_TOO_LARGE",
+            title="Pasted data exceeds size limit",
+            detail=f"Maximum allowed size is {max_bytes // (1024 * 1024)} MB.",
+        )
+    first_line = text.strip().splitlines()[0] if text.strip() else ""
+    if "\t" in first_line:
+        # Convert TSV to safe CSV bytes for reuse of _parse_csv_bytes
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        for row in csv.reader(io.StringIO(text.strip()), delimiter="\t"):
+            writer.writerow(row)
+        raw = buf.getvalue().encode("utf-8")
+    return _parse_csv_bytes(raw, max_rows=max_rows, max_cols=max_cols)
 
 
 @dataclass(frozen=True)

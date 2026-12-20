@@ -1,36 +1,29 @@
 "use client";
 
 import {
-  Activity,
-  BarChart3,
-  BookOpen,
-  Building2,
   ChevronDown,
-  Database,
-  LayoutDashboard,
   LogIn,
   LogOut,
   Settings,
   ShieldCheck,
-  Upload,
   User,
-  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import OptionWheel from "@/components/ui/OptionWheel";
 
 const TOKEN_STORAGE_KEY = "v2_dev_jwt";
 
-const SIDEBAR_ITEMS = [
-  { href: "/overview", label: "Overview", icon: LayoutDashboard },
-  { href: "/research", label: "Research", icon: Activity },
-  { href: "/benchmarks", label: "Benchmarks", icon: BarChart3 },
-  { href: "/methods", label: "Methods", icon: BookOpen },
-  { href: "/coverage", label: "Coverage", icon: Database },
-  { href: "/peers", label: "Peers", icon: Users },
-  { href: "/data-lab", label: "Data Lab", icon: Upload },
-  { href: "/rate", label: "Company Rating", icon: Building2 },
+const WHEEL_ROUTES = [
+  { href: "/overview", label: "Overview" },
+  { href: "/research", label: "Research" },
+  { href: "/benchmarks", label: "Benchmarks" },
+  { href: "/methods", label: "Methods" },
+  { href: "/coverage", label: "Coverage" },
+  { href: "/peers", label: "Peers" },
+  { href: "/data-lab", label: "Data Lab" },
+  { href: "/rate", label: "Rating" },
 ];
 
 type OpenMenu = "industries" | "how" | "profile" | null;
@@ -42,8 +35,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [loggedIn, setLoggedIn] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
 
+  const activeWheelIdx = Math.max(
+    0,
+    WHEEL_ROUTES.findIndex((r) => pathname === r.href || pathname.startsWith(`${r.href}/`))
+  );
+
   useEffect(() => {
-    setLoggedIn(Boolean(typeof window !== "undefined" && window.localStorage.getItem(TOKEN_STORAGE_KEY)));
+    setLoggedIn(
+      Boolean(typeof window !== "undefined" && window.localStorage.getItem(TOKEN_STORAGE_KEY))
+    );
   }, [pathname, openMenu]);
 
   useEffect(() => {
@@ -74,126 +74,127 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col">
-      {/* Slim Top Navbar — Dropdowns (Industries, How?, About) + Rightmost Profile Icon */}
+      {/* Top Bar: Brand left | Centered Floating Translucent Pill Nav | Profile icon right */}
       <header
         ref={headerRef}
-        className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-4 backdrop-blur sm:px-6"
+        className="sticky top-0 z-40 grid h-16 grid-cols-3 items-center px-4 sm:px-6 pointer-events-none"
       >
-        <div className="flex items-center gap-6">
-          <Link href="/" className="flex items-center gap-2.5" onClick={() => setOpenMenu(null)}>
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-xs font-bold text-white">
+        {/* Brand */}
+        <div className="pointer-events-auto justify-self-start">
+          <Link
+            href="/"
+            onClick={() => setOpenMenu(null)}
+            className="inline-flex items-center gap-2.5 rounded-full border border-[var(--border-subtle)]/80 bg-white/75 px-3 py-1.5 shadow-sm backdrop-blur-md transition-colors hover:bg-white/95"
+          >
+            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--accent)] text-[11px] font-bold text-white">
               V2
             </div>
-            <div className="hidden sm:block">
-              <div className="text-sm font-semibold leading-tight text-[var(--ink-primary)]">
-                Strategy Simulator
-              </div>
-              <div className="text-[10px] font-medium uppercase tracking-wider text-[var(--ink-muted)]">
-                Version 2
-              </div>
-            </div>
+            <span className="hidden text-xs font-semibold text-[var(--ink-primary)] sm:inline">
+              Strategy Simulator
+            </span>
           </Link>
-
-          <nav className="flex items-center gap-1 text-xs font-medium text-[var(--ink-secondary)]">
-            {/* Industries Dropdown */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => toggle("industries")}
-                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
-              >
-                Industries <ChevronDown className="h-3.5 w-3.5" />
-              </button>
-              {openMenu === "industries" && (
-                <div className="absolute left-0 top-full mt-1.5 w-60 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-lg">
-                  <Link
-                    href="/overview"
-                    onClick={() => setOpenMenu(null)}
-                    className="block rounded-lg px-3 py-2 hover:bg-[var(--accent-soft)]"
-                  >
-                    <div className="text-xs font-semibold text-[var(--ink-primary)]">
-                      Indian Pharmaceuticals
-                    </div>
-                    <div className="text-[11px] text-[var(--ink-muted)]">
-                      CMIE corporate sector · FY2017–FY2026
-                    </div>
-                  </Link>
-                  <div className="mt-1 border-t border-[var(--border-subtle)] px-3 py-1.5 text-[10px] text-[var(--ink-muted)]">
-                    Only Pharma is available right now. More sectors planned later.
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* How? Dropdown */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => toggle("how")}
-                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
-              >
-                How? <ChevronDown className="h-3.5 w-3.5" />
-              </button>
-              {openMenu === "how" && (
-                <div className="absolute left-0 top-full mt-1.5 w-60 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-lg">
-                  <Link
-                    href="/methods"
-                    onClick={() => setOpenMenu(null)}
-                    className="block rounded-lg px-3 py-2 hover:bg-[var(--accent-soft)]"
-                  >
-                    <div className="text-xs font-semibold text-[var(--ink-primary)]">Methods</div>
-                    <div className="text-[11px] text-[var(--ink-muted)]">
-                      How signals, τ bands &amp; safety gates work
-                    </div>
-                  </Link>
-                  <Link
-                    href="/benchmarks"
-                    onClick={() => setOpenMenu(null)}
-                    className="block rounded-lg px-3 py-2 hover:bg-[var(--accent-soft)]"
-                  >
-                    <div className="text-xs font-semibold text-[var(--ink-primary)]">Benchmarks</div>
-                    <div className="text-[11px] text-[var(--ink-muted)]">
-                      Live industry reference values &amp; formulas
-                    </div>
-                  </Link>
-                  <Link
-                    href="/coverage"
-                    onClick={() => setOpenMenu(null)}
-                    className="block rounded-lg px-3 py-2 hover:bg-[var(--accent-soft)]"
-                  >
-                    <div className="text-xs font-semibold text-[var(--ink-primary)]">Data Coverage</div>
-                    <div className="text-[11px] text-[var(--ink-muted)]">
-                      T0–T3 tiers &amp; FY2026 provisional lock
-                    </div>
-                  </Link>
-                </div>
-              )}
-            </div>
-
-            {/* About Link */}
-            <Link
-              href="/#about"
-              onClick={() => setOpenMenu(null)}
-              className="rounded-lg px-2.5 py-1.5 transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
-            >
-              About
-            </Link>
-          </nav>
         </div>
 
-        {/* Rightmost GitHub-style Profile Icon Dropdown (ONLY place for Privacy & Account!) */}
-        <div className="relative">
+        {/* Centered Floating Translucent Navbar Pill */}
+        <nav className="pointer-events-auto relative flex items-center justify-center gap-0.5 justify-self-center rounded-full border border-[var(--border-subtle)]/90 bg-white/70 px-2 py-1 text-xs font-medium text-[var(--ink-secondary)] shadow-sm backdrop-blur-md">
+          {/* Industries Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => toggle("industries")}
+              className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 transition-colors hover:bg-white/90 hover:text-[var(--ink-primary)]"
+            >
+              Industries <ChevronDown className="h-3 w-3" />
+            </button>
+            {openMenu === "industries" && (
+              <div className="absolute left-1/2 top-full mt-2 w-60 -translate-x-1/2 rounded-2xl border border-[var(--border-subtle)] bg-white/95 p-1.5 shadow-xl backdrop-blur-md">
+                <Link
+                  href="/overview"
+                  onClick={() => setOpenMenu(null)}
+                  className="block rounded-xl px-3 py-2 hover:bg-[var(--accent-soft)]"
+                >
+                  <div className="text-xs font-semibold text-[var(--ink-primary)]">
+                    Indian Pharmaceuticals
+                  </div>
+                  <div className="text-[11px] text-[var(--ink-muted)]">
+                    CMIE sector · FY2017–FY2026
+                  </div>
+                </Link>
+                <div className="mt-1 border-t border-[var(--border-subtle)] px-3 py-1.5 text-[10px] text-[var(--ink-muted)]">
+                  Only Pharma is available right now.
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* How? Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => toggle("how")}
+              className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 transition-colors hover:bg-white/90 hover:text-[var(--ink-primary)]"
+            >
+              How? <ChevronDown className="h-3 w-3" />
+            </button>
+            {openMenu === "how" && (
+              <div className="absolute left-1/2 top-full mt-2 w-60 -translate-x-1/2 rounded-2xl border border-[var(--border-subtle)] bg-white/95 p-1.5 shadow-xl backdrop-blur-md">
+                <Link
+                  href="/methods"
+                  onClick={() => setOpenMenu(null)}
+                  className="block rounded-xl px-3 py-2 hover:bg-[var(--accent-soft)]"
+                >
+                  <div className="text-xs font-semibold text-[var(--ink-primary)]">Methods</div>
+                  <div className="text-[11px] text-[var(--ink-muted)]">
+                    Signals, τ bands &amp; safety gates
+                  </div>
+                </Link>
+                <Link
+                  href="/benchmarks"
+                  onClick={() => setOpenMenu(null)}
+                  className="block rounded-xl px-3 py-2 hover:bg-[var(--accent-soft)]"
+                >
+                  <div className="text-xs font-semibold text-[var(--ink-primary)]">Benchmarks</div>
+                  <div className="text-[11px] text-[var(--ink-muted)]">
+                    Live reference values &amp; formulas
+                  </div>
+                </Link>
+                <Link
+                  href="/coverage"
+                  onClick={() => setOpenMenu(null)}
+                  className="block rounded-xl px-3 py-2 hover:bg-[var(--accent-soft)]"
+                >
+                  <div className="text-xs font-semibold text-[var(--ink-primary)]">Data Coverage</div>
+                  <div className="text-[11px] text-[var(--ink-muted)]">
+                    T0–T3 layers &amp; FY2026 lock
+                  </div>
+                </Link>
+              </div>
+            )}
+          </div>
+
+          {/* About Link */}
+          <Link
+            href="/#about"
+            onClick={() => setOpenMenu(null)}
+            className="rounded-full px-3 py-1.5 transition-colors hover:bg-white/90 hover:text-[var(--ink-primary)]"
+          >
+            About
+          </Link>
+        </nav>
+
+        {/* Rightmost Profile Icon Dropdown (ONLY place for Privacy & Account) */}
+        <div className="pointer-events-auto relative justify-self-end">
           <button
             type="button"
             onClick={() => toggle("profile")}
             aria-label="Profile and privacy menu"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg-subtle)] text-[var(--ink-primary)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-strong)] bg-white/80 text-[var(--ink-primary)] shadow-sm backdrop-blur-md transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
           >
             <User className="h-4 w-4" />
           </button>
 
           {openMenu === "profile" && (
-            <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 shadow-xl">
+            <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl border border-[var(--border-subtle)] bg-white/95 p-1.5 shadow-xl backdrop-blur-md">
               <div className="border-b border-[var(--border-subtle)] px-3 py-2">
                 <div className="text-xs font-semibold text-[var(--ink-primary)]">
                   {loggedIn ? "Signed in (local)" : "Guest · Ephemeral mode"}
@@ -206,21 +207,21 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Link
                   href="/account"
                   onClick={() => setOpenMenu(null)}
-                  className="flex items-center gap-2 rounded-lg px-3 py-2 text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
                 >
                   <User className="h-3.5 w-3.5" /> Profile &amp; Account
                 </Link>
                 <Link
                   href="/account#privacy"
                   onClick={() => setOpenMenu(null)}
-                  className="flex items-center gap-2 rounded-lg px-3 py-2 text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
                 >
                   <ShieldCheck className="h-3.5 w-3.5" /> Privacy &amp; Data
                 </Link>
                 <Link
                   href="/account#settings"
                   onClick={() => setOpenMenu(null)}
-                  className="flex items-center gap-2 rounded-lg px-3 py-2 text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
                 >
                   <Settings className="h-3.5 w-3.5" /> Settings
                 </Link>
@@ -230,7 +231,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[var(--signal-red)] hover:bg-[var(--signal-red-bg)]"
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[var(--signal-red)] hover:bg-[var(--signal-red-bg)]"
                   >
                     <LogOut className="h-3.5 w-3.5" /> Log out
                   </button>
@@ -238,7 +239,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Link
                     href="/account"
                     onClick={() => setOpenMenu(null)}
-                    className="flex items-center gap-2 rounded-lg px-3 py-2 font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)]"
+                    className="flex items-center gap-2 rounded-xl px-3 py-2 font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)]"
                   >
                     <LogIn className="h-3.5 w-3.5" /> Sign in
                   </Link>
@@ -249,36 +250,58 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      {/* Body: Left Option Wheel + Main Content */}
+      {/* Body: Left OptionWheel (desktop) + Horizontal strip (mobile) + Main Content */}
       <div className="flex flex-1 flex-col md:flex-row">
-        <aside className="w-full shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] md:sticky md:top-14 md:h-[calc(100vh-3.5rem)] md:w-56 md:border-b-0 md:border-r">
-          <nav className="flex gap-1 overflow-x-auto p-3 md:flex-col">
-            {SIDEBAR_ITEMS.map(({ href, label, icon: Icon }) => {
-              const active = pathname === href || pathname.startsWith(`${href}/`);
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  className={`flex shrink-0 items-center gap-2.5 rounded-[var(--radius-control)] px-3 py-2 text-xs font-medium transition-all ${
-                    active
-                      ? "bg-[var(--accent-soft)] text-[var(--accent)] shadow-[inset_2px_0_0_var(--accent)]"
-                      : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
-                  {label}
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="hidden border-t border-[var(--border-subtle)] p-4 text-[11px] leading-relaxed text-[var(--ink-muted)] md:mt-auto md:block">
-            Benchmark signals only — not credit ratings or investment advice. FY2026 provisional data is
-            withheld from ratings.
+        {/* Desktop Option Wheel */}
+        <aside className="hidden shrink-0 flex-col justify-between md:sticky md:top-16 md:flex md:h-[calc(100vh-4rem)] md:w-48">
+          <div className="flex-1 px-1">
+            <OptionWheel
+              items={WHEEL_ROUTES.map((r) => r.label)}
+              activeIndex={activeWheelIdx}
+              fontSize={1.02}
+              spacing={2.7}
+              curve={0.65}
+              tilt={5.5}
+              blur={0.55}
+              fade={0.18}
+              minOpacity={0.28}
+              inset={16}
+              textColor="#64748b"
+              activeColor="#1d4ed8"
+              onSelect={(idx) => {
+                const target = WHEEL_ROUTES[idx];
+                if (target && target.href !== pathname) {
+                  router.push(target.href);
+                }
+              }}
+            />
+          </div>
+          <div className="px-4 pb-4 text-[10px] leading-relaxed text-[var(--ink-muted)]">
+            Scroll or click wheel to navigate · Signals only, not credit advice.
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:px-10">
+        {/* Mobile compact pill bar */}
+        <nav className="flex gap-1.5 overflow-x-auto border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 md:hidden">
+          {WHEEL_ROUTES.map(({ href, label }) => {
+            const active = pathname === href || pathname.startsWith(`${href}/`);
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${
+                  active
+                    ? "bg-[var(--accent-soft)] text-[var(--accent)]"
+                    : "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
+                }`}
+              >
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <main className="min-w-0 flex-1 px-4 py-4 sm:px-8 lg:px-10">
           <div className="mx-auto max-w-6xl">{children}</div>
         </main>
       </div>

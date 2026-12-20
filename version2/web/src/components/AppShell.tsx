@@ -77,7 +77,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Top Bar: Brand left | Centered Floating Translucent Pill Nav | Profile icon right */}
       <header
         ref={headerRef}
-        className="sticky top-0 z-40 grid h-16 grid-cols-3 items-center px-4 sm:px-6 pointer-events-none"
+        className="sticky top-0 z-40 mx-auto grid h-16 w-full max-w-[1440px] grid-cols-3 items-center px-4 sm:px-6 lg:px-8 pointer-events-none"
       >
         {/* Brand */}
         <div className="pointer-events-auto justify-self-start">
@@ -251,21 +251,21 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       {/* Body: Left OptionWheel (desktop) + Horizontal strip (mobile) + Main Content */}
-      <div className="flex flex-1 flex-col md:flex-row">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col md:flex-row md:gap-4 lg:gap-6 md:px-4 lg:px-6">
         {/* Desktop Option Wheel */}
-        <aside className="hidden shrink-0 flex-col justify-between md:sticky md:top-16 md:flex md:h-[calc(100vh-4rem)] md:w-48">
-          <div className="flex-1 px-1">
+        <aside className="hidden shrink-0 flex-col justify-between md:sticky md:top-16 md:flex md:h-[calc(100vh-4rem)] md:w-56 lg:w-64">
+          <div className="flex-1">
             <OptionWheel
               items={WHEEL_ROUTES.map((r) => r.label)}
               activeIndex={activeWheelIdx}
-              fontSize={1.02}
-              spacing={2.7}
-              curve={0.65}
-              tilt={5.5}
-              blur={0.55}
-              fade={0.18}
-              minOpacity={0.28}
-              inset={16}
+              fontSize={1.16}
+              spacing={2.9}
+              curve={0.48}
+              tilt={4.5}
+              blur={0.38}
+              fade={0.16}
+              minOpacity={0.32}
+              inset={42}
               textColor="#64748b"
               activeColor="#1d4ed8"
               onSelect={(idx) => {
@@ -276,7 +276,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               }}
             />
           </div>
-          <div className="px-4 pb-4 text-[10px] leading-relaxed text-[var(--ink-muted)]">
+          <div className="pb-5 pl-[42px] pr-3 text-[10px] leading-relaxed text-[var(--ink-muted)]">
             Scroll or click wheel to navigate · Signals only, not credit advice.
           </div>
         </aside>
@@ -301,8 +301,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           })}
         </nav>
 
-        <main className="min-w-0 flex-1 px-4 py-4 sm:px-8 lg:px-10">
-          <div className="mx-auto max-w-6xl">{children}</div>
+        <main className="min-w-0 flex-1 px-4 py-4 sm:px-6 md:pl-2 md:pr-2 lg:pr-4">
+          <div className="w-full max-w-[1140px]">{children}</div>
         </main>
       </div>
     </div>

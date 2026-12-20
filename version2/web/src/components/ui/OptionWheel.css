@@ -1,8 +1,8 @@
 .option-wheel {
   --ow-text-color: #64748b;
   --ow-active-color: #1d4ed8;
-  --ow-font-size: 1.05rem;
-  --ow-inset: 18px;
+  --ow-font-size: 1.16rem;
+  --ow-inset: 42px;
 
   position: relative;
   width: 100%;
@@ -12,6 +12,20 @@
   user-select: none;
   touch-action: none;
   outline: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 14%,
+    #000 86%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 14%,
+    #000 86%,
+    transparent 100%
+  );
 }
 
 .option-wheel--dragging {
@@ -46,11 +60,11 @@
 .option-wheel__indicator {
   position: absolute;
   top: 50%;
-  left: 0;
+  left: calc(var(--ow-inset) - 18px);
   width: 3px;
-  height: 24px;
+  height: 22px;
   transform: translateY(-50%);
-  border-radius: 0 3px 3px 0;
+  border-radius: 9999px;
   background: var(--ow-active-color);
   pointer-events: none;
 }

@@ -204,6 +204,136 @@ def _compute_full_rating(
                 {"indicator": ind_id, "colour": col, "score": score_map[col]}
             )
 
+    # Explicit Overall Decision Trace & Gate Override list (zero mystery in UI or PDF!)
+    pillars_dict: dict[str, dict[str, Any]] = rating.get("pillars") or {}
+    p_cols = [str(v.get("colour")) for v in pillars_dict.values()]
+    n_pillars = len(pillars_dict)
+    n_green = p_cols.count("Green")
+    n_yellow = p_cols.count("Yellow")
+    n_red = p_cols.count("Red")
+    strength_col = str(pillars_dict["strength"]["colour"]) if "strength" in pillars_dict else "Missing"
+    prof_col = str(pillars_dict["profitability"]["colour"]) if "profitability" in pillars_dict else "Missing"
+    conf_label = str(rating.get("confidence_label", ""))
+    overall_sig = str(rating.get("overall", ""))
+    partial_list: list[str] = list(rating.get("partial") or [])
+
+    r1 = conf_label == "Insufficient evidence" or n_pillars < spec.insufficient_if_pillars_below
+    r2 = (not r1) and (strength_col == "Red" or n_red >= spec.red_if_red_pillars_at_least)
+    r3 = (
+        (not r1)
+        and (not r2)
+        and (prof_col != "Red")
+        and (strength_col not in ("Red", "Missing"))
+        and n_green >= spec.green_requires_green_pillars_at_least
+    )
+    r4 = (not r1) and (not r2) and (not r3)
+
+    if r1:
+        matched_summary = (
+            f"Withheld → Insufficient evidence (confidence is '{conf_label}' or only "
+            f"{n_pillars} pillar(s) rated; needs ≥ {spec.insufficient_if_pillars_below})."
+        )
+    elif r2:
+        reasons = []
+        if strength_col == "Red":
+            reasons.append("Strength pillar is Red")
+        if n_red >= spec.red_if_red_pillars_at_least:
+            reasons.append(f"{n_red} pillars are Red (≥ {spec.red_if_red_pillars_at_least})")
+        matched_summary = f"Overall = Red because {' AND '.join(reasons)}."
+    elif r3:
+        matched_summary = (
+            f"Overall = Green because {n_green} of {n_pillars} pillars are Green "
+            f"(≥ {spec.green_requires_green_pillars_at_least}) with neither Profitability nor Strength Red."
+        )
+    else:
+        cap_note = " (also capped because Financial Strength is missing)" if "strength" not in pillars_dict else ""
+        matched_summary = (
+            f"Overall = Yellow: {n_green} Green, {n_yellow} Yellow, {n_red} Red "
+            f"(needs ≥ {spec.green_requires_green_pillars_at_least} Green for Green, "
+            f"and Strength = Red or ≥ {spec.red_if_red_pillars_at_least} Red for Red){cap_note}."
+        )
+
+    overrides: list[dict[str, str]] = []
+    for ind_id, r_row in rating.get("indicators", {}).items():
+        if r_row.get("tag") == "leverage-driven":
+            pg = float((r_row.get("probs") or {}).get("Green", 0.0)) * 100.0
+            overrides.append(
+                {
+                    "scope": ind_id,
+                    "effect": f"Pre-gate stats were {pg:.0f}% Green → OVERRIDDEN to Yellow",
+                    "reason": (
+                        f"Leverage Gate fired: Equity Multiplier exceeded "
+                        f"{spec.leverage_gate_em_multiple:.1f}× industry while ROA did not beat industry."
+                    ),
+                }
+            )
+        if r_row.get("flag") == "loss_and_cash_burn":
+            overrides.append(
+                {
+                    "scope": ind_id,
+                    "effect": "Forced Red (never Green)",
+                    "reason": "Both PAT ≤ 0 and CFO < 0; double-negative division would look falsely positive.",
+                }
+            )
+        if r_row.get("critical_breach"):
+            overrides.append(
+                {
+                    "scope": ind_id,
+                    "effect": "Critical safety floor breached (caps pillar at Yellow)",
+                    "reason": f"{ind_id} ({r_row.get('value'):.2f}) fell below its absolute minimum safety floor.",
+                }
+            )
+    for pname, pinfo in pillars_dict.items():
+        if pinfo.get("forced"):
+            overrides.append(
+                {
+                    "scope": f"{pname} pillar",
+                    "effect": f"Overridden to {pinfo.get('colour')}",
+                    "reason": f"Safety gate: {pinfo.get('forced')}.",
+                }
+            )
+
+    overall_trace: dict[str, Any] = {
+        "overall": overall_sig,
+        "summary": matched_summary,
+        "counts": {
+            "pillars_rated": n_pillars,
+            "n_green": n_green,
+            "n_yellow": n_yellow,
+            "n_red": n_red,
+            "strength": strength_col,
+            "profitability": prof_col,
+            "partial": bool(partial_list),
+        },
+        "rules": [
+            {
+                "id": "insufficient",
+                "label": f"1. Fewer than {spec.insufficient_if_pillars_below} pillars rated OR any confidence check < 0.30 → Insufficient evidence",
+                "matched": r1,
+                "actual": f"{n_pillars} pillars · confidence {conf_label}",
+            },
+            {
+                "id": "red",
+                "label": f"2. Strength = Red OR ≥ {spec.red_if_red_pillars_at_least} pillars Red → Red",
+                "matched": r2,
+                "actual": f"Strength = {strength_col} · {n_red} Red pillar(s)",
+            },
+            {
+                "id": "green",
+                "label": f"3. ≥ {spec.green_requires_green_pillars_at_least} pillars Green (with Profitability & Strength ≠ Red and Strength present) → Green",
+                "matched": r3,
+                "actual": f"{n_green} Green · Prof = {prof_col} · Strength = {strength_col}",
+            },
+            {
+                "id": "yellow",
+                "label": "4. Otherwise → Yellow (including partial assessments missing Strength)",
+                "matched": r4,
+                "actual": f"{n_green}G · {n_yellow}Y · {n_red}R",
+            },
+        ],
+        "overrides": overrides,
+    }
+
     result = sanitize_json(
         {
             "session_id": session_id,
@@ -220,6 +350,7 @@ def _compute_full_rating(
             "regime_breaks": pack.get("regime_breaks", []),
             "tau_breakdown": tau_breakdown,
             "pillar_members": pillar_members,
+            "overall_trace": overall_trace,
             "caveats": caveats,
         }
     )

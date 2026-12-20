@@ -303,6 +303,21 @@ export interface CompanyRatingResponse {
   regime_breaks?: RegimeBreak[];
   tau_breakdown?: Record<string, TauBreakdownEntry>;
   pillar_members?: Record<string, PillarMemberEntry[]>;
+  overall_trace?: {
+    overall: string;
+    summary: string;
+    counts: {
+      pillars_rated: number;
+      n_green: number;
+      n_yellow: number;
+      n_red: number;
+      strength: string;
+      profitability: string;
+      partial: boolean;
+    };
+    rules: Array<{ id: string; label: string; matched: boolean; actual: string }>;
+    overrides: Array<{ scope: string; effect: string; reason: string }>;
+  };
   caveats: string[];
 }
 

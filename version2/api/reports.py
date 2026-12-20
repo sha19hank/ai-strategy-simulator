@@ -111,7 +111,13 @@ def render_rating_html(
         probs = row.get("probs") or {}
         disp = html.escape(str(row.get("display"))) if row.get("display") else _fmt_num(row.get("value"), 2)
         tag = f" [{html.escape(str(row.get('tag')))}]" if row.get("tag") else ""
-        p_green_cell = f"{_fmt_num(probs.get('Green', 0.0) * 100, 0)}%" if probs else "—"
+        pre_green = float(probs.get("Green", 0.0)) * 100.0 if probs else None
+        if not probs:
+            p_green_cell = "—"
+        elif row.get("tag") == "leverage-driven" and row.get("colour") != "Green":
+            p_green_cell = f"{_fmt_num(pre_green, 0)}% pre-gate*"
+        else:
+            p_green_cell = f"{_fmt_num(pre_green, 0)}%"
         ind_rows += (
             f"<tr><td><code>{html.escape(ind_id)}</code>{tag}</td>"
             f"<td>{disp}</td>"
@@ -121,6 +127,33 @@ def render_rating_html(
             f"<td><span class='badge {cls}'>{html.escape(str(row.get('colour')))}</span></td>"
             f"<td>{p_green_cell}</td>"
             f"<td>{_fmt_num(row.get('x_to_green'), 2)}</td></tr>"
+        )
+
+    trace: dict[str, Any] | None = payload.get("overall_trace")
+    trace_section = ""
+    if trace:
+        rule_rows = ""
+        for rr in trace.get("rules", []):
+            mark = "<strong>✓ MATCHED</strong>" if rr.get("matched") else "—"
+            style = "background:#eff4ff;" if rr.get("matched") else ""
+            rule_rows += (
+                f"<tr style='{style}'><td>{html.escape(str(rr.get('label')))}</td>"
+                f"<td>{html.escape(str(rr.get('actual')))}</td>"
+                f"<td>{mark}</td></tr>"
+            )
+        override_html = ""
+        if trace.get("overrides"):
+            ov_items = "".join(
+                f"<li><strong>{html.escape(str(o['scope']))} — {html.escape(str(o['effect']))}:</strong> "
+                f"{html.escape(str(o['reason']))}</li>"
+                for o in trace["overrides"]
+            )
+            override_html = f"<div style='margin-top:8px;padding:8px 10px;border:1px solid #fde68a;background:#fef7ec;border-radius:8px;font-size:11px'><strong>Safety Gate Overrides Applied:</strong><ul style='margin:4px 0 0;padding-left:18px'>{ov_items}</ul></div>"
+        trace_section = (
+            "<section><h2>How the Overall Rating Was Decided</h2>"
+            f"<p style='font-size:12px;margin:0 0 8px'><strong>{html.escape(str(trace.get('summary')))}</strong></p>"
+            "<table><thead><tr><th>Rule (evaluated in order)</th><th>This Company</th><th>Result</th></tr></thead>"
+            f"<tbody>{rule_rows}</tbody></table>{override_html}</section>"
         )
 
     conf_rows = ""
@@ -190,9 +223,11 @@ def render_rating_html(
   <table><thead><tr><th>Pillar</th><th>Score</th><th>Signal</th><th>Indicators</th></tr></thead><tbody>{pillar_rows}</tbody></table>
   </section>
 
+  {trace_section}
+
   <section>
   <h2>Indicator Breakdown</h2>
-  <p style="font-size:11px;color:#64748b;margin:0 0 8px"><em>Note:</em> <strong>P(Green)</strong> is signal stability across 4,000 tolerance/coverage stress-test draws — not the financial ratio itself (e.g., DemoPharma ROE is 20.00%, staying Green in 100% of draws).</p>
+  <p style="font-size:11px;color:#64748b;margin:0 0 8px"><em>Note:</em> <strong>P(Green)</strong> is pre-gate signal stability across 4,000 tolerance/coverage stress-test draws — not the financial ratio itself. Rows marked <strong>pre-gate*</strong> passed Green statistically but were overridden to Yellow by a safety gate (see above).</p>
   <table><thead><tr><th>Indicator</th><th>Value</th><th>Benchmark</th><th>Gap</th><th style="text-transform:none">τ</th><th>Signal</th><th>P(Green)</th><th>Δ to Green</th></tr></thead><tbody>{ind_rows}</tbody></table>
   </section>
 

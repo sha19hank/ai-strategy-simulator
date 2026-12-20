@@ -77,10 +77,15 @@ def test_five_archetypes_comparison_series_and_tau_breakdown() -> None:
     assert "roe" in r_df["tau_breakdown"]
     assert "profitability" in r_df["pillar_members"]
 
-    # 2. HighLeverageMaker => leverage-driven ROE cap
+    # 2. HighLeverageMaker => leverage-driven ROE cap + explicit overall_trace & pre-gate* report label
     sid_hl = c.post("/v1/sessions/demo?archetype=high_leverage").json()["session_id"]
     r_hl = c.post(f"/v1/sessions/{sid_hl}/rate", json={"fy": 2025}).json()
     assert r_hl["rating"]["indicators"]["roe"].get("tag") == "leverage-driven"
+    assert r_hl["overall_trace"]["overall"] == "Red"
+    assert any(o["scope"] == "roe" for o in r_hl["overall_trace"]["overrides"])
+    hl_html = c.get(f"/v1/sessions/{sid_hl}/report.html?fy=2025").text
+    assert "How the Overall Rating Was Decided" in hl_html
+    assert "pre-gate*" in hl_html
 
     # 3. LossBurnAPI => loss_and_cash_burn flag (never Green!)
     sid_lb = c.post("/v1/sessions/demo?archetype=loss_burn_api").json()["session_id"]

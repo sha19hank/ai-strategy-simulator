@@ -352,6 +352,60 @@ function RatePageInner() {
             ))}
           </div>
 
+          {/* Explicit Overall Decision Trace — shows EXACTLY how Green/Yellow/Red was decided */}
+          {result.overall_trace && (
+            <Card
+              title={`Why Overall = ${result.overall_trace.overall}?`}
+              subtitle={result.overall_trace.summary}
+            >
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[var(--border-subtle)] text-[10px] uppercase tracking-wider text-[var(--ink-muted)]">
+                    <tr>
+                      <th className="py-2 pr-3">Rule (checked in order)</th>
+                      <th className="py-2 pr-3">This Company</th>
+                      <th className="py-2">Result</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
+                    {result.overall_trace.rules.map((rr) => (
+                      <tr
+                        key={rr.id}
+                        className={rr.matched ? "bg-[var(--accent-soft)]/70 font-medium" : "text-[var(--ink-muted)]"}
+                      >
+                        <td className="py-2 pr-3">{rr.label}</td>
+                        <td className="py-2 pr-3 font-mono text-[11px]">{rr.actual}</td>
+                        <td className="py-2">
+                          {rr.matched ? (
+                            <SignalBadge label="Matched" tone="accent" />
+                          ) : (
+                            <span>—</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {result.overall_trace.overrides.length > 0 && (
+                <div className="mt-4 space-y-1.5 rounded-xl border border-amber-200/80 bg-[var(--signal-yellow-bg)] p-3.5 text-xs">
+                  <div className="font-semibold text-[var(--signal-yellow)]">
+                    Safety Gate Overrides Applied
+                  </div>
+                  <ul className="space-y-1 text-[var(--ink-primary)]">
+                    {result.overall_trace.overrides.map((o, idx) => (
+                      <li key={`${o.scope}-${idx}`}>
+                        <strong>{o.scope}</strong> — {o.effect}:{" "}
+                        <span className="text-[var(--ink-secondary)]">{o.reason}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </Card>
+          )}
+
           {/* NEW: Research-style Company vs Industry Comparison Trend Chart */}
           {compPoints.length >= 2 && (
             <Card
@@ -457,7 +511,18 @@ function RatePageInner() {
                           <SignalBadge label={row.colour} tone={signalTone(row.colour)} />
                         </td>
                         <td className="py-2.5 pr-3">
-                          {Object.keys(row.probs || {}).length > 0 ? (
+                          {Object.keys(row.probs || {}).length === 0 ? (
+                            <span className="text-[var(--ink-muted)]">—</span>
+                          ) : row.tag === "leverage-driven" && row.colour !== "Green" ? (
+                            <div className="space-y-0.5">
+                              <span className="inline-block rounded bg-amber-100 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-amber-800">
+                                Capped → Yellow
+                              </span>
+                              <div className="text-[10px] text-[var(--ink-muted)]">
+                                pre-gate: {pG.toFixed(0)}% G
+                              </div>
+                            </div>
+                          ) : (
                             <div className="space-y-1">
                               <div className="flex h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
                                 <div style={{ width: `${pG}%` }} className="bg-[var(--signal-green)]" />
@@ -468,8 +533,6 @@ function RatePageInner() {
                                 {pG.toFixed(0)}% G · {pY.toFixed(0)}% Y · {pR.toFixed(0)}% R
                               </div>
                             </div>
-                          ) : (
-                            <span className="text-[var(--ink-muted)]">—</span>
                           )}
                         </td>
                         <td className="py-2.5 text-[var(--ink-secondary)]">

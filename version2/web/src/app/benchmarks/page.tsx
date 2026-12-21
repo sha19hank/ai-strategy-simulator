@@ -1,7 +1,9 @@
 "use client";
 
+import { Activity, FlaskConical, Gauge, Shield, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/Card";
+import { ColumnTooltip } from "@/components/ui/ColumnTooltip";
 import { SignalBadge } from "@/components/ui/SignalBadge";
 import { ApiErrorState, LoadingSkeleton } from "@/components/ui/States";
 import { api } from "@/lib/api";
@@ -11,10 +13,42 @@ import type { BenchmarksResponse } from "@/lib/types";
 const FY_CHOICES = [2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018];
 
 const PILLAR_INFO = [
-  { name: "Profitability", note: "Earning power from equity and sales", items: "roe · pm · op_margin" },
-  { name: "Growth", note: "Matched-sample revenue expansion", items: "sales_growth" },
-  { name: "Strength", note: "Leverage & liquidity safety buffers", items: "de · icr · current_ratio" },
-  { name: "Efficiency", note: "Asset turns, cash & working capital", items: "at · cfo_pat · inv_days · rec_days" },
+  {
+    name: "Profitability",
+    note: "Earning power from equity and sales",
+    items: ["roe", "pm", "op_margin"],
+    icon: TrendingUp,
+    cardCls: "border-teal-200/80 bg-gradient-to-b from-[#ecf9f7]/80 to-white",
+    iconCls: "bg-[#ecf9f7] text-[var(--signal-green)]",
+    chipCls: "border-teal-200 bg-white text-[var(--signal-green)]",
+  },
+  {
+    name: "Growth",
+    note: "Matched-sample revenue expansion",
+    items: ["sales_growth"],
+    icon: Activity,
+    cardCls: "border-blue-200/80 bg-gradient-to-b from-[#eff4ff]/90 to-white",
+    iconCls: "bg-[var(--accent-soft)] text-[var(--accent)]",
+    chipCls: "border-blue-200 bg-white text-[var(--accent)]",
+  },
+  {
+    name: "Strength",
+    note: "Leverage & liquidity safety buffers",
+    items: ["de", "icr", "current_ratio"],
+    icon: Shield,
+    cardCls: "border-amber-200/80 bg-gradient-to-b from-[#fef7ec]/85 to-white",
+    iconCls: "bg-[var(--signal-yellow-bg)] text-[var(--signal-yellow)]",
+    chipCls: "border-amber-200 bg-white text-[var(--signal-yellow)]",
+  },
+  {
+    name: "Efficiency",
+    note: "Asset turns, cash & working capital",
+    items: ["at", "cfo_pat", "inv_days", "rec_days"],
+    icon: Gauge,
+    cardCls: "border-slate-300/80 bg-gradient-to-b from-[#f1f5f9]/90 to-white",
+    iconCls: "bg-slate-200/70 text-[var(--ink-primary)]",
+    chipCls: "border-slate-300 bg-white text-[var(--ink-primary)]",
+  },
 ];
 
 export default function BenchmarksPage() {
@@ -38,7 +72,7 @@ export default function BenchmarksPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Benchmarks &amp; Tolerance Bands</h1>
           <p className="mt-1 text-sm text-[var(--ink-muted)]">
-            Hover over any indicator name to see what it measures and its exact formula.
+            Hover over any table header or indicator name to see what it measures and its exact formula.
           </p>
         </div>
         <select
@@ -58,13 +92,13 @@ export default function BenchmarksPage() {
       <div className="rounded-xl border border-blue-200/80 bg-[var(--accent-soft)] p-4">
         <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--ink-primary)]">
           <span className="font-semibold text-[var(--accent)]">How signals are decided:</span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--signal-green-bg)] px-2.5 py-0.5 text-[var(--signal-green)] border border-teal-200/70">
+          <span className="inline-flex items-center gap-1 rounded-full border border-teal-200/70 bg-[var(--signal-green-bg)] px-2.5 py-0.5 text-[var(--signal-green)]">
             Green if gap &gt; +τ
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--signal-yellow-bg)] px-2.5 py-0.5 text-[var(--signal-yellow)] border border-amber-200/70">
+          <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/70 bg-[var(--signal-yellow-bg)] px-2.5 py-0.5 text-[var(--signal-yellow)]">
             Yellow inside [−τ, +τ]
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--signal-red-bg)] px-2.5 py-0.5 text-[var(--signal-red)] border border-red-200/70">
+          <span className="inline-flex items-center gap-1 rounded-full border border-red-200/70 bg-[var(--signal-red-bg)] px-2.5 py-0.5 text-[var(--signal-red)]">
             Red if gap &lt; −τ
           </span>
         </div>
@@ -78,20 +112,41 @@ export default function BenchmarksPage() {
         )}
       </div>
 
-      {/* Compact 4-Pillar Guide */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {PILLAR_INFO.map((p) => (
-          <div
-            key={p.name}
-            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5"
-          >
-            <div className="text-xs font-semibold text-[var(--ink-primary)]">{p.name}</div>
-            <p className="mt-0.5 text-[11px] text-[var(--ink-secondary)]">{p.note}</p>
-            <code className="mt-2 block font-mono text-[10px] text-[var(--ink-muted)]">
-              {p.items}
-            </code>
-          </div>
-        ))}
+      {/* Highlighted 4-Pillar Guide with crisp parameter chips */}
+      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        {PILLAR_INFO.map((p) => {
+          const Icon = p.icon;
+          return (
+            <div
+              key={p.name}
+              className={`rounded-xl border p-4 shadow-sm transition-shadow hover:shadow-md ${p.cardCls}`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className={`inline-flex h-7 w-7 items-center justify-center rounded-lg ${p.iconCls}`}>
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                  <div className="text-sm font-semibold text-[var(--ink-primary)]">{p.name}</div>
+                </div>
+                <span className="rounded-full bg-white/80 px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--ink-muted)] ring-1 ring-black/5">
+                  {p.items.length}
+                </span>
+              </div>
+              <p className="mt-2 text-[11px] leading-snug text-[var(--ink-secondary)]">{p.note}</p>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {p.items.map((metricId) => (
+                  <code
+                    key={metricId}
+                    title={METRIC_GLOSSARY[metricId]?.short}
+                    className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold shadow-[0_1px_1px_rgba(15,23,42,0.03)] ${p.chipCls}`}
+                  >
+                    {metricId}
+                  </code>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -103,20 +158,88 @@ export default function BenchmarksPage() {
 
       <Card
         title={`FY${data.fy} Indicator Thresholds`}
-        subtitle="Hover or focus any indicator ID to view its plain-English definition and formula."
+        subtitle="Hover or focus any column header or indicator ID to view its plain-English definition and formula."
       >
         <div className="overflow-visible">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[var(--border-subtle)] text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
               <tr>
-                <th className="py-2 pr-4">Indicator (hover)</th>
-                <th className="py-2 pr-4">Pillar</th>
-                <th className="py-2 pr-4">Dir</th>
-                <th className="py-2 pr-4">Center (B)</th>
-                <th className="py-2 pr-4">σ (MAD)</th>
-                <th className="py-2 pr-4">Floor</th>
-                <th className="py-2 pr-4">Tolerance (τ)</th>
-                <th className="py-2">Obs</th>
+                <th className="py-2 pr-4">
+                  <ColumnTooltip
+                    label="Indicator"
+                    title="Financial Metric ID"
+                    body="Canonical metric identifier used across charts, rating tables, and CSV/PDF exports. Hover any row's ID below for its exact formula."
+                    extra="11 scored + 2 guardrail/context = 13 rows"
+                  />
+                </th>
+                <th className="py-2 pr-4">
+                  <ColumnTooltip
+                    label="Pillar"
+                    title="Rating Pillar"
+                    body="Group into which this metric feeds (+1 Green, 0 Yellow, −1 Red averaged inside its pillar). Innovation (rd_sales) is context-only; roa is a safety-gate & fallback metric."
+                    extra="Profitability · Growth · Strength · Efficiency"
+                  />
+                </th>
+                <th className="py-2 pr-4">
+                  <ColumnTooltip
+                    label="Dir"
+                    title="Scoring Direction"
+                    body="Shows which arrow means Green for each row: ↑ means higher is better (e.g. roe, pm), ↓ means lower is better (e.g. de, inv_days), and 'context' is unscored (rd_sales)."
+                    extra="↑ e.g. roe · ↓ e.g. de · context: rd_sales"
+                  />
+                </th>
+                <th className="py-2 pr-4">
+                  <ColumnTooltip
+                    label="Center (B)"
+                    title="Industry Benchmark Center (B)"
+                    body={`The audited FY${data.fy} Indian Pharma aggregate value used as the center of the tolerance band. Computed directly from raw sector sums (formula parity).`}
+                    extra="gap = direction × (company − B)"
+                  />
+                </th>
+                <th className="py-2 pr-4">
+                  <ColumnTooltip
+                    label={
+                      <>
+                        <span className="normal-case">σ</span> (MAD)
+                      </>
+                    }
+                    title="Historical Volatility (σ)"
+                    body="Robust standard deviation across audited prior years, computed using Median Absolute Deviation so single outlier years (like COVID) don't blow up the band."
+                    extra="σ = 1.4826 × median(|h − median(h)|)"
+                    align="right"
+                  />
+                </th>
+                <th className="py-2 pr-4">
+                  <ColumnTooltip
+                    label="Floor"
+                    title="Minimum Practical Floor"
+                    body="A fixed lower bound on tolerance τ so tiny historical noise never triggers false Green/Red flips when a ratio has been unusually flat."
+                    extra="e.g. 1.0 pp for margins · 5 days for WC"
+                    align="right"
+                  />
+                </th>
+                <th className="py-2 pr-4">
+                  <ColumnTooltip
+                    label={
+                      <>
+                        Tolerance (<span className="normal-case">τ</span>)
+                      </>
+                    }
+                    title="Final Tolerance Band (τ)"
+                    body="Half-width of the Yellow 'normal' zone around Center (B). Inside [B − τ, B + τ] is Yellow; beyond +τ is Green; below −τ is Red."
+                    extra="τ = max(κ × σ, floor, 10% × |B|)"
+                    align="right"
+                  />
+                </th>
+                <th className="py-2">
+                  <ColumnTooltip
+                    label="Obs"
+                    title="Historical Observations"
+                    body="Number of audited industry years used to estimate σ (MAD). At least 5 audited years are required before a metric can be rated."
+                    extra="min_history_years = 5"
+                    align="right"
+                  />
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)] font-mono">
@@ -161,6 +284,51 @@ export default function BenchmarksPage() {
               })}
             </tbody>
           </table>
+        </div>
+      </Card>
+
+      {/* Explain why the table has 13 indicators while the 4 pillars score 11 */}
+      <Card
+        title="Why 13 Indicators in the Table vs. 11 Scored in the 4 Pillars?"
+        subtitle="The four pillar cards contain all 11 directly scored metrics. The remaining 2 rows serve special roles instead of being double-counted or mis-scored."
+      >
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-slate-200/70 text-[var(--ink-primary)]">
+                  <FlaskConical className="h-3.5 w-3.5" />
+                </span>
+                <code className="font-mono text-xs font-semibold text-[var(--ink-primary)]">rd_sales</code>
+              </div>
+              <SignalBadge label="Context only · Innovation" tone="neutral" />
+            </div>
+            <p className="mt-2.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+              Higher R&amp;D spending isn&apos;t automatically better or worse — specialty and biologics firms
+              invest heavily while domestic generics spend far less. Scoring it Green or Red would penalize
+              valid business models, so <code className="font-mono text-[11px]">rd_sales</code> stays{" "}
+              <strong>direction = context</strong> (displayed for comparison, excluded from pillar scores).
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-amber-200/80 bg-[var(--signal-yellow-bg)]/45 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--signal-yellow-bg)] text-[var(--signal-yellow)]">
+                  <Shield className="h-3.5 w-3.5" />
+                </span>
+                <code className="font-mono text-xs font-semibold text-[var(--ink-primary)]">roa</code>
+              </div>
+              <SignalBadge label="Guardrail & Fallback" tone="yellow" />
+            </div>
+            <p className="mt-2.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+              Because <code className="font-mono text-[11px]">ROE = ROA × Leverage</code>, scoring both normally
+              would double-count asset returns. Instead, <code className="font-mono text-[11px]">roa</code> powers
+              two safety checks: (1) the <strong>Leverage Gate</strong> (if Equity Multiplier exceeds 1.5× the
+              industry, ROE can only stay Green when ROA also beats the industry), and (2){" "}
+              <strong>Negative/Unstable Equity Fallback</strong> (rates ROA in place of ROE when equity breaks).
+            </p>
+          </div>
         </div>
       </Card>
     </div>

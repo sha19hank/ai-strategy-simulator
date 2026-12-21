@@ -19,7 +19,7 @@ Every calculation rests on **four rules**:
 
 ### Exact vs Calibratable Tagging
 - **[Exact]** — Accounting identity, mathematical theorem, or verified value from `reference_kit/`. Changing it is a bug.
-- **[Default / Calibrate]** — Judgemental threshold or heuristic (stored in YAML). To be tested and calibrated in M8 / once a peer pool exists.
+- **[Default / Calibrate]** — Judgemental threshold or heuristic (stored in YAML). Sensitivity-tested in M9 (`test_validation_suite.py`) and ready to calibrate once an L2 peer pool exists.
 
 ---
 

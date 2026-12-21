@@ -1,7 +1,7 @@
 # Validation Pre-Registration — Version 2 (`rating-spec-0.2.0`)
 
-- **Status:** Release Candidate (`v2.0.0-rc1`)
-- **Date:** 2026-12-19
+- **Status:** Release Candidate (`v2.0.0-rc1` — UI polish complete)
+- **Date:** 2026-12-21
 - **Spec file:** `version2/specs/rating_spec_0.2.0.yaml`
 
 ## 1. Pre-Registered Hypotheses (`H1–H5`)
@@ -37,3 +37,8 @@
 5. **FY2026 provisional lock:** never used for ratings (`coverage_ratio = 0.2006 < 0.30`).
 6. **Strict RFC-8259 JSON:** zero `NaN` / `Infinity` emitted from engine or API.
 7. **Privacy isolation:** PostgreSQL `FORCE RLS`, `NOBYPASSRLS` roles, per-tenant DEKs, allow-list logger, default-off L3 consent.
+
+## 4. Automated Test Coverage Snapshot
+- `version2/tests/validation/test_validation_suite.py`: sensitivity sweeps, 500-draw Dirichlet check, placebos, Hypothesis API fuzzing, path traversal checks, and DemoPharma walkthrough.
+- `version2/tests/api/test_polish_features.py`: transposed-table detection/flip, pasted TSV/CSV, formula-injection block, unit hints, all 5 archetypes, `overall_trace`, `pre-gate*`, full `G/Y/R` stability, units, `↓`/`↑` Δ to Green, `negative_cfo_two_years` active cap, `Partial` PDF rows, and `-0.000` elimination.
+- Latest verified run: `69 passed, 5 skipped` (live Postgres RLS/account tests skipped only when Docker Postgres on `127.0.0.1:5433` is stopped), `ruff` clean, `mypy` clean, `tsc --noEmit` clean, `next build` `13/13` static pages.

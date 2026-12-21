@@ -15,4 +15,6 @@
    - Keep `CMIE_DISPLAY_MODE` gating server-side (`full` locally/privately, `derived_only` default for public hosting).
 9. **Fail explicitly:** Unknown or invalid inputs produce explicit errors or `"Insufficient evidence"`, never silent `Red`, never silent imputation, never `Infinity`/`NaN` in JSON outputs.
 10. **Provenance everywhere:** Every rating carries `method_version`, `spec_hash`, `data_version`, `benchmark_id`, and `engine_version`.
-11. **Do not add dependencies** without pinning versions in the root `requirements.txt` and noting the licence.
+11. **Do not add dependencies** without pinning versions in the unified root `requirements.txt` (Python) or `version2/web/package.json` (frontend) and noting the licence.
+12. **Frontend dev hygiene (`version2/web/`):** Never run `next build` while `next dev` is running (shared `.next/` folder causes webpack chunk mismatches); run `npm --prefix version2/web run typecheck` during active dev sessions and `build` only when `next dev` is stopped.
+13. **Honest report & UI labels:** Always display canonical units (`%`, `×`, `d`), reconcile `average` (ratios) vs `closing` (`σ`/attribution) bases, clarify Confidence = reliability (not business quality), show missing core pillars explicitly (`Not assessed (missing)`), and never imply a rating colour on neutral archetype cards before a company is rated.

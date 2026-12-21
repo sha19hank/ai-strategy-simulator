@@ -24,7 +24,10 @@ export function TwoLevelAttributionChart({ rows }: { rows: TwoLevelRow[] }) {
       tooltip: {
         trigger: "axis",
         axisPointer: { type: "shadow" },
-        valueFormatter: (v) => `${Number(v) >= 0 ? "+" : ""}${Number(v).toFixed(2)} pp`,
+        valueFormatter: (v) => {
+          const n = Math.abs(Number(v)) < 0.005 ? 0 : Number(v);
+          return `${n > 0 ? "+" : ""}${n.toFixed(2)} pp`;
+        },
       },
       legend: {
         top: 0,

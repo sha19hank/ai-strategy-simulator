@@ -33,6 +33,48 @@ const COMP_METRICS = [
   { id: "rd_sales", label: "R&D / Sales", unit: "%" },
 ];
 
+const INDICATOR_UNITS: Record<string, string> = {
+  roe: "%",
+  roa: "%",
+  pm: "%",
+  op_margin: "%",
+  ebit_margin: "%",
+  sales_growth: "%",
+  rd_sales: "%",
+  de: "×",
+  icr: "×",
+  current_ratio: "×",
+  at: "×",
+  em: "×",
+  cfo_pat: "×",
+  inv_days: "d",
+  rec_days: "d",
+};
+
+const CORE_PILLARS = ["profitability", "growth", "strength", "efficiency"] as const;
+
+function cleanZero(val: number, digits: number): number {
+  return Math.abs(val) < 0.5 * 10 ** -digits ? 0 : val;
+}
+
+function fmtWithUnit(val: number | null | undefined, digits = 2, unit = ""): string {
+  if (val == null) return "—";
+  return `${cleanZero(val, digits).toFixed(digits)}${unit}`;
+}
+
+function fmtGapWithUnit(val: number | null | undefined, digits = 2, unit = ""): string {
+  if (val == null) return "—";
+  const c = cleanZero(val, digits);
+  return `${c > 0 ? "+" : ""}${c.toFixed(digits)}${unit}`;
+}
+
+function fmtToGreen(val: number | null | undefined, colour: string, unit = ""): string {
+  if (colour === "Green" || colour === "n/a" || val == null) return "—";
+  const c = cleanZero(val, 2);
+  if (c === 0) return "—";
+  return `${c < 0 ? "↓" : "↑"} ${Math.abs(c).toFixed(2)}${unit}`;
+}
+
 function signalTone(colour: string): "green" | "yellow" | "red" | "neutral" {
   if (colour === "Green") return "green";
   if (colour === "Yellow") return "yellow";
@@ -249,7 +291,14 @@ function RatePageInner() {
                 {result.rating.partial.length > 0 && <SignalBadge label="Partial" tone="yellow" />}
               </div>
               <p className="text-xs text-[var(--ink-muted)]">
-                FY{result.rating.fy} · {result.accounting_basis} · {result.statement_status} · {result.rating.basis} balance basis
+                FY{result.rating.fy} · {result.accounting_basis} · {result.statement_status} ·{" "}
+                Ratios: <strong>{result.rating.basis}</strong> balance · σ &amp; ΔROE:{" "}
+                <strong>{result.rating.dispersion_basis}</strong> balance
+              </p>
+              <p className="text-[11px] text-[var(--ink-muted)]">
+                Confidence reflects data &amp; benchmark reliability (not business quality)
+                {result.statement_status === "unaudited" ? " · unaudited inputs" : ""}
+                {result.rating.partial.length > 0 ? " · partial fields" : ""}.
               </p>
             </div>
 
@@ -325,31 +374,60 @@ function RatePageInner() {
             </div>
           </div>
 
-          {/* Clickable 4 Pillar Cards */}
+          {/* Clickable 4 Pillar Cards (always shows missing core pillars explicitly) */}
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {Object.entries(result.rating.pillars).map(([name, info]) => (
-              <button
-                key={name}
-                type="button"
-                onClick={() => setSelectedPillar(name)}
-                className="card-surface p-4 text-left transition-all hover:border-[var(--accent)]"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold capitalize text-[var(--ink-secondary)]">
-                    {name}
-                  </span>
-                  <SignalBadge label={info.colour} tone={signalTone(info.colour)} />
-                </div>
-                <div className="mt-2 font-mono text-2xl font-semibold">
-                  {info.score >= 0 ? "+" : ""}
-                  {info.score.toFixed(2)}
-                </div>
-                <div className="mt-1 flex items-center justify-between text-[11px] text-[var(--ink-muted)]">
-                  <span>{info.n} indicator(s){info.forced ? ` · ${info.forced}` : info.gated ? " · gated" : ""}</span>
-                  <ChevronRight className="h-3.5 w-3.5 text-[var(--accent)]" />
-                </div>
-              </button>
-            ))}
+            {[
+              ...CORE_PILLARS,
+              ...Object.keys(result.rating.pillars).filter(
+                (p) => !(CORE_PILLARS as readonly string[]).includes(p)
+              ),
+            ].map((name) => {
+              const info = result.rating.pillars[name];
+              if (!info) {
+                return (
+                  <div
+                    key={name}
+                    className="card-surface border-dashed p-4 text-left opacity-80"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold capitalize text-[var(--ink-secondary)]">
+                        {name}
+                      </span>
+                      <SignalBadge label="Not assessed" tone="neutral" />
+                    </div>
+                    <div className="mt-2 font-mono text-2xl font-semibold text-[var(--ink-muted)]">
+                      —
+                    </div>
+                    <div className="mt-1 text-[11px] text-[var(--ink-muted)]">
+                      Missing required fields
+                    </div>
+                  </div>
+                );
+              }
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => setSelectedPillar(name)}
+                  className="card-surface p-4 text-left transition-all hover:border-[var(--accent)]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold capitalize text-[var(--ink-secondary)]">
+                      {name}
+                    </span>
+                    <SignalBadge label={info.colour} tone={signalTone(info.colour)} />
+                  </div>
+                  <div className="mt-2 font-mono text-2xl font-semibold">
+                    {cleanZero(info.score, 2) > 0 ? "+" : ""}
+                    {cleanZero(info.score, 2).toFixed(2)}
+                  </div>
+                  <div className="mt-1 flex items-center justify-between text-[11px] text-[var(--ink-muted)]">
+                    <span>{info.n} indicator(s){info.forced ? ` · ${info.forced}` : info.gated ? " · gated" : ""}</span>
+                    <ChevronRight className="h-3.5 w-3.5 text-[var(--accent)]" />
+                  </div>
+                </button>
+              );
+            })}
           </div>
 
           {/* Explicit Overall Decision Trace — shows EXACTLY how Green/Yellow/Red was decided */}
@@ -476,6 +554,7 @@ function RatePageInner() {
                 </thead>
                 <tbody className="divide-y divide-[var(--border-subtle)] font-mono">
                   {Object.entries(result.rating.indicators).map(([id, row]) => {
+                    const unit = INDICATOR_UNITS[id] ?? "";
                     const pG = (row.probs?.Green ?? 0) * 100;
                     const pY = (row.probs?.Yellow ?? 0) * 100;
                     const pR = (row.probs?.Red ?? 0) * 100;
@@ -496,16 +575,16 @@ function RatePageInner() {
                           )}
                         </td>
                         <td className="py-2.5 pr-3">
-                          {row.display ?? (row.value != null ? row.value.toFixed(2) : "n/a")}
+                          {row.display ?? (row.value != null ? fmtWithUnit(row.value, 2, unit) : "n/a")}
                         </td>
                         <td className="py-2.5 pr-3 text-[var(--ink-secondary)]">
-                          {row.benchmark != null ? row.benchmark.toFixed(2) : "—"}
+                          {fmtWithUnit(row.benchmark, 2, unit)}
                         </td>
                         <td className="py-2.5 pr-3">
-                          {row.gap != null ? `${row.gap >= 0 ? "+" : ""}${row.gap.toFixed(2)}` : "—"}
+                          {fmtGapWithUnit(row.gap, 2, unit)}
                         </td>
                         <td className="py-2.5 pr-3 text-[var(--accent)] font-semibold">
-                          {row.tau != null ? row.tau.toFixed(3) : "—"}
+                          {fmtWithUnit(row.tau, 3, unit)}
                         </td>
                         <td className="py-2.5 pr-3 font-sans">
                           <SignalBadge label={row.colour} tone={signalTone(row.colour)} />
@@ -535,12 +614,8 @@ function RatePageInner() {
                             </div>
                           )}
                         </td>
-                        <td className="py-2.5 text-[var(--ink-secondary)]">
-                          {row.x_to_green != null
-                            ? row.x_to_green === 0
-                              ? "—"
-                              : `${row.x_to_green > 0 ? "+" : ""}${row.x_to_green.toFixed(2)}`
-                            : "—"}
+                        <td className="py-2.5 whitespace-nowrap text-[var(--ink-secondary)]">
+                          {fmtToGreen(row.x_to_green, row.colour, unit)}
                         </td>
                       </tr>
                     );
@@ -666,20 +741,21 @@ function RatePageInner() {
                     How τ was calculated for this row
                   </div>
                   <div className="mt-2 space-y-1 font-mono text-[11px]">
-                    <div>κ × σ = {activeTau.kappa} × {activeTau.sigma.toFixed(3)} = <strong>{activeTau.kappa_sigma.toFixed(3)}</strong></div>
-                    <div>abs floor = <strong>{activeTau.floor.toFixed(3)}</strong></div>
-                    <div>10% × |B| = <strong>{activeTau.rel_10.toFixed(3)}</strong></div>
+                    <div>κ × σ = {activeTau.kappa} × {activeTau.sigma.toFixed(3)}{INDICATOR_UNITS[selectedInd] ?? ""} = <strong>{activeTau.kappa_sigma.toFixed(3)}{INDICATOR_UNITS[selectedInd] ?? ""}</strong></div>
+                    <div>abs floor = <strong>{activeTau.floor.toFixed(3)}{INDICATOR_UNITS[selectedInd] ?? ""}</strong></div>
+                    <div>10% × |B| = <strong>{activeTau.rel_10.toFixed(3)}{INDICATOR_UNITS[selectedInd] ?? ""}</strong></div>
                     <div className="border-t border-blue-200 pt-1.5 font-semibold">
-                      τ = max(…) = {activeTau.tau.toFixed(3)} <span className="font-sans font-normal text-[var(--ink-secondary)]">(driven by {activeTau.driver})</span>
+                      τ = max(…) = {activeTau.tau.toFixed(3)}{INDICATOR_UNITS[selectedInd] ?? ""} <span className="font-sans font-normal text-[var(--ink-secondary)]">(driven by {activeTau.driver})</span>
                     </div>
                   </div>
                 </div>
               )}
-              {activeIndRow.x_to_green != null && activeIndRow.x_to_green !== 0 && (
+              {activeIndRow.colour !== "Green" && activeIndRow.colour !== "n/a" && activeIndRow.x_to_green != null && cleanZero(activeIndRow.x_to_green, 2) !== 0 && (
                 <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
-                  <strong>Distance to Green:</strong> arithmetic move of{" "}
-                  <code>{activeIndRow.x_to_green > 0 ? "+" : ""}{activeIndRow.x_to_green.toFixed(2)}</code>{" "}
-                  would reach the Green boundary (arithmetic only, not advice).
+                  <strong>Distance to Green:</strong>{" "}
+                  {activeIndRow.x_to_green < 0 ? "must decrease by " : "must increase by "}
+                  <code>{Math.abs(activeIndRow.x_to_green).toFixed(2)}{INDICATOR_UNITS[selectedInd] ?? ""}</code>{" "}
+                  to reach the Green threshold (arithmetic only, not advice).
                 </div>
               )}
               {activeGlossary?.trap && (

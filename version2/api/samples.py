@@ -40,7 +40,7 @@ ARCHETYPE_META: dict[str, dict[str, str]] = {
         "company_name": "LossBurnAPI (synthetic)",
         "segment": "api",
         "statement_status": "unaudited",
-        "tagline": "Triggers double-negative CFO/PAT & 2-yr cash burn gates",
+        "tagline": "Double-negative CFO/PAT (Red), ICR floor breach & 2-yr CFO cap",
     },
     "tier0_startup": {
         "id": "tier0_startup",
@@ -64,11 +64,18 @@ def load_archetype_frame(archetype: str) -> tuple[pd.DataFrame, dict[str, str]]:
         return df, meta
 
     if archetype == "debt_free_biotech":
+        # Distinct debt-free, R&D-heavy biotech profile (high equity, leaner WC, strong growth)
+        df["sales"] = df["sales"] * [0.85, 0.90, 0.96, 1.04, 1.15][: len(df)]
+        df["pat"] = df["sales"] * 0.145
+        df["pbt"] = df["pat"] * 1.22
+        df["income_tax"] = df["pbt"] - df["pat"]
         df["total_borrowings"] = 0.0
         df["finance_cost"] = 0.0
         df["rd_expense"] = df["sales"] * 0.14
-        df["pbt"] = df["pbt"] * 1.08
-        df["income_tax"] = df["pbt"] - df["pat"]
+        df["inventories"] = df["inventories"] * 0.72
+        df["trade_receivables"] = df["trade_receivables"] * 0.85
+        df["net_worth"] = df["total_assets"] * 0.78
+        df["cfo"] = df["pat"] * 1.08
         return df, meta
 
     if archetype == "high_leverage":

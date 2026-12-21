@@ -504,9 +504,21 @@ def rate_company(
         and float(company.loc[fy, "cfo"]) < 0
         and float(company.loc[fy - 1, "cfo"]) < 0
     ):
+        downgraded_pillars: list[str] = []
         for pl in ("strength", "efficiency"):
             if pl in agg["pillars"] and agg["pillars"][pl]["colour"] == "Green":
                 agg["pillars"][pl].update(colour="Yellow", gated=True, forced="negative_cfo_two_years")
+                downgraded_pillars.append(pl)
+        if downgraded_pillars:
+            notes.append(
+                f"negative_cfo_two_years: two consecutive years of negative CFO (FY{fy - 1}–FY{fy}); "
+                f"capped {', '.join(downgraded_pillars)} at Yellow"
+            )
+        else:
+            notes.append(
+                f"negative_cfo_two_years: two consecutive years of negative CFO (FY{fy - 1}–FY{fy}); "
+                "max-Yellow cap active on Strength & Efficiency (already Yellow/Red)"
+            )
 
     # Confidence (6 components)
     n_coloured_specs = sum(1 for s in rs.indicators if s.direction != 0)

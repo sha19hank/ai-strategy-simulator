@@ -104,8 +104,10 @@ def generate_insights(rating: dict[str, Any]) -> list[Insight]:
                 )
             )
 
+    saw_two_yr_cfo = False
     for pillar_name, p_info in rating.get("pillars", {}).items():
         if p_info.get("forced") == "negative_cfo_two_years":
+            saw_two_yr_cfo = True
             insights.append(
                 Insight(
                     code="NEGATIVE_CFO_TWO_YEARS",
@@ -123,6 +125,26 @@ def generate_insights(rating: dict[str, Any]) -> list[Insight]:
                     title="Negative equity safety gate triggered",
                     body="Non-positive net worth forces Financial Strength and Overall signals to Red.",
                     related_metrics=("roe", "roa", "de"),
+                )
+            )
+
+    if not saw_two_yr_cfo:
+        cfo_note = next(
+            (n for n in rating.get("notes", []) if str(n).startswith("negative_cfo_two_years:")),
+            None,
+        )
+        if cfo_note:
+            insights.append(
+                Insight(
+                    code="NEGATIVE_CFO_TWO_YEARS",
+                    severity="attention",
+                    title="Two consecutive years of negative CFO (cap active)",
+                    body=(
+                        "Strength and Efficiency are capped at Yellow whenever operating cash flow "
+                        "is negative for two consecutive years. Both were already Yellow/Red, so no "
+                        "further downgrade was needed."
+                    ),
+                    related_metrics=("cfo_pat",),
                 )
             )
 

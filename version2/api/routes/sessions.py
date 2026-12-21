@@ -283,8 +283,11 @@ def _compute_full_rating(
                     "reason": f"{ind_id} ({r_row.get('value'):.2f}) fell below its absolute minimum safety floor.",
                 }
             )
+    saw_forced_two_yr = False
     for pname, pinfo in pillars_dict.items():
         if pinfo.get("forced"):
+            if pinfo.get("forced") == "negative_cfo_two_years":
+                saw_forced_two_yr = True
             overrides.append(
                 {
                     "scope": f"{pname} pillar",
@@ -292,6 +295,19 @@ def _compute_full_rating(
                     "reason": f"Safety gate: {pinfo.get('forced')}.",
                 }
             )
+    if not saw_forced_two_yr and any(
+        str(n).startswith("negative_cfo_two_years:") for n in rating.get("notes", [])
+    ):
+        overrides.append(
+            {
+                "scope": "strength & efficiency pillars",
+                "effect": "Cap active (max Yellow — no extra downgrade)",
+                "reason": (
+                    f"Two consecutive years of negative CFO (FY{fy - 1}–FY{fy}). "
+                    "Both pillars were already Yellow/Red."
+                ),
+            }
+        )
 
     overall_trace: dict[str, Any] = {
         "overall": overall_sig,

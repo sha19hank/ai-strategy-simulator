@@ -6,9 +6,9 @@ import type { TwoLevelRow } from "@/lib/types";
 import { EChart } from "./EChart";
 
 const FACTOR_LABELS: Record<string, string> = {
-  at: "Asset Turnover",
+  at: "Asset Turn.",
   pm: "PAT Margin",
-  em: "Leverage (EM)",
+  em: "Leverage",
   sum: "Total ΔROE",
 };
 
@@ -38,7 +38,7 @@ export function TwoLevelAttributionChart({ rows }: { rows: TwoLevelRow[] }) {
         type: "category",
         data: names,
         axisLine: { lineStyle: { color: "#e2e7ef" } },
-        axisLabel: { color: "#4a576d", fontSize: 11 },
+        axisLabel: { color: "#4a576d", fontSize: 10.5, interval: 0 },
       },
       yAxis: {
         type: "value",

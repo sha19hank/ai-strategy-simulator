@@ -122,11 +122,17 @@ export function TrendChart({
 
     return {
       animationDuration: 500,
-      grid: { left: 52, right: 24, top: 52, bottom: showZoom ? 64 : 36 },
+      grid: {
+        left: 52,
+        right: 24,
+        top: comparisonPoints ? 74 : 52,
+        bottom: showZoom ? 64 : 36,
+      },
       legend: comparisonPoints
         ? {
-            bottom: showZoom ? 34 : 4,
+            top: 0,
             right: 8,
+            itemGap: 16,
             textStyle: { color: "#4a576d", fontSize: 11 },
           }
         : undefined,

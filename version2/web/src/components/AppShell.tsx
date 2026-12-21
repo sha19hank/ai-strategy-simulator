@@ -14,6 +14,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { CurvedHubNav } from "@/components/ui/CurvedHubNav";
 
 const TOKEN_STORAGE_KEY = "v2_dev_jwt";
+const PROFILE_META_KEY = "v2_profile_meta";
 
 const WHEEL_ROUTES = [
   { href: "/overview", label: "Overview" },
@@ -33,15 +34,38 @@ export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
   const [loggedIn, setLoggedIn] = useState(false);
+  const [profileHandle, setProfileHandle] = useState<string | null>(null);
+  const [profileAvatar, setProfileAvatar] = useState<string | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
 
   const activeRoute =
     WHEEL_ROUTES.find((r) => pathname === r.href || pathname.startsWith(`${r.href}/`)) ?? null;
 
   useEffect(() => {
-    setLoggedIn(
-      Boolean(typeof window !== "undefined" && window.localStorage.getItem(TOKEN_STORAGE_KEY))
-    );
+    if (typeof window === "undefined") return;
+    const syncProfile = () => {
+      const hasTok = Boolean(window.localStorage.getItem(TOKEN_STORAGE_KEY));
+      setLoggedIn(hasTok);
+      if (hasTok) {
+        try {
+          const raw = window.localStorage.getItem(PROFILE_META_KEY);
+          const parsed = raw
+            ? (JSON.parse(raw) as { username?: string; avatarDataUrl?: string | null })
+            : null;
+          setProfileHandle(parsed?.username ? `@${parsed.username}` : null);
+          setProfileAvatar(parsed?.avatarDataUrl ?? null);
+        } catch {
+          setProfileHandle(null);
+          setProfileAvatar(null);
+        }
+      } else {
+        setProfileHandle(null);
+        setProfileAvatar(null);
+      }
+    };
+    syncProfile();
+    window.addEventListener("v2-profile-updated", syncProfile);
+    return () => window.removeEventListener("v2-profile-updated", syncProfile);
   }, [pathname, openMenu]);
 
   useEffect(() => {
@@ -186,24 +210,29 @@ export function AppShell({ children }: { children: ReactNode }) {
             type="button"
             onClick={() => toggle("profile")}
             aria-label="Profile and privacy menu"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-strong)] bg-white/80 text-[var(--ink-primary)] shadow-sm backdrop-blur-md transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
+            className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[var(--border-strong)] bg-white/80 text-[var(--ink-primary)] shadow-sm backdrop-blur-md transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"
           >
-            <User className="h-4 w-4" />
+            {profileAvatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={profileAvatar} alt="Profile avatar" className="h-full w-full object-cover" />
+            ) : (
+              <User className="h-4 w-4" />
+            )}
           </button>
 
           {openMenu === "profile" && (
             <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl border border-[var(--border-subtle)] bg-white/95 p-1.5 shadow-xl backdrop-blur-md">
               <div className="border-b border-[var(--border-subtle)] px-3 py-2">
                 <div className="text-xs font-semibold text-[var(--ink-primary)]">
-                  {loggedIn ? "Signed in (local)" : "Guest · Ephemeral mode"}
+                  {loggedIn ? profileHandle ?? "Signed in (local)" : "Guest · Ephemeral mode"}
                 </div>
                 <div className="text-[10px] text-[var(--ink-muted)]">
-                  {loggedIn ? "Saved workspaces enabled" : "Zero data saved on server"}
+                  {loggedIn ? "Ephemeral default · save optional" : "Zero data saved on server"}
                 </div>
               </div>
               <div className="py-1 text-xs">
                 <Link
-                  href="/account"
+                  href="/account#profile"
                   onClick={() => setOpenMenu(null)}
                   className="flex items-center gap-2 rounded-xl px-3 py-2 text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
                 >
@@ -235,7 +264,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </button>
                 ) : (
                   <Link
-                    href="/account"
+                    href="/account#profile"
                     onClick={() => setOpenMenu(null)}
                     className="flex items-center gap-2 rounded-xl px-3 py-2 font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)]"
                   >

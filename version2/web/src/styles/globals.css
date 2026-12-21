@@ -32,6 +32,9 @@
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
   html,
   body {
     background: var(--bg-canvas);

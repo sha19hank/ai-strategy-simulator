@@ -13,7 +13,7 @@ import {
   Upload,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { SignalBadge } from "@/components/ui/SignalBadge";
 import { api } from "@/lib/api";
@@ -99,6 +99,23 @@ export default function DataLabPage() {
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Load optional user-saved local defaults from /account#settings (never overrides file auto-detection)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const raw = window.localStorage.getItem("v2_user_prefs");
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { unit?: string; basis?: string; segment?: string };
+      if (parsed.unit && VALID_UNITS.has(parsed.unit)) setUnit(parsed.unit);
+      if (parsed.basis && VALID_BASIS.has(parsed.basis)) setBasis(parsed.basis);
+      if (typeof parsed.segment === "string" && (parsed.segment === "" || VALID_SEGMENTS.has(parsed.segment))) {
+        setSegment(parsed.segment);
+      }
+    } catch {
+      // ignore invalid prefs
+    }
+  }, []);
 
   async function refreshAdvisor(nextMappings: ColumnMapping[], nYears: number) {
     const fields = nextMappings

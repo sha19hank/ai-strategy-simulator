@@ -11,7 +11,7 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import OptionWheel from "@/components/ui/OptionWheel";
+import { CurvedHubNav } from "@/components/ui/CurvedHubNav";
 
 const TOKEN_STORAGE_KEY = "v2_dev_jwt";
 
@@ -35,10 +35,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [loggedIn, setLoggedIn] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
 
-  const activeWheelIdx = Math.max(
-    0,
-    WHEEL_ROUTES.findIndex((r) => pathname === r.href || pathname.startsWith(`${r.href}/`))
-  );
+  const activeRoute =
+    WHEEL_ROUTES.find((r) => pathname === r.href || pathname.startsWith(`${r.href}/`)) ?? null;
 
   useEffect(() => {
     setLoggedIn(
@@ -250,34 +248,23 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      {/* Body: Left OptionWheel (desktop) + Horizontal strip (mobile) + Main Content */}
-      <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col md:flex-row md:gap-4 lg:gap-6 md:px-4 lg:px-6">
-        {/* Desktop Option Wheel */}
-        <aside className="hidden shrink-0 flex-col justify-between md:sticky md:top-16 md:flex md:h-[calc(100vh-4rem)] md:w-56 lg:w-64">
-          <div className="flex-1">
-            <OptionWheel
-              items={WHEEL_ROUTES.map((r) => r.label)}
-              activeIndex={activeWheelIdx}
-              fontSize={1.16}
-              spacing={2.9}
-              curve={0.48}
-              tilt={4.5}
-              blur={0.38}
-              fade={0.16}
-              minOpacity={0.32}
-              inset={42}
-              textColor="#64748b"
-              activeColor="#1d4ed8"
-              onSelect={(idx) => {
-                const target = WHEEL_ROUTES[idx];
-                if (target && target.href !== pathname) {
-                  router.push(target.href);
-                }
+      {/* Body: Left CurvedHubNav (desktop) + Horizontal strip (mobile) + Main Content */}
+      <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col md:flex-row md:gap-3 lg:gap-5 md:pr-4 lg:pr-6">
+        {/* Desktop Curved Arc Hub Navigation */}
+        <aside className="hidden shrink-0 flex-col justify-between md:sticky md:top-16 md:flex md:h-[calc(100vh-4rem)] md:w-[272px] lg:w-[290px]">
+          <div className="flex flex-1 items-center">
+            <CurvedHubNav
+              routes={WHEEL_ROUTES}
+              activeHref={activeRoute?.href ?? null}
+              onNavigate={(href) => {
+                if (href !== pathname) router.push(href);
               }}
             />
           </div>
-          <div className="pb-5 pl-[42px] pr-3 text-[10px] leading-relaxed text-[var(--ink-muted)]">
-            Scroll or click wheel to navigate · Signals only, not credit advice.
+          <div className="pb-4 pl-6 pr-3 text-[10px] leading-relaxed text-[var(--ink-muted)]">
+            {activeRoute
+              ? `Connected to ${activeRoute.label} · Click center dot for Home.`
+              : "Pick a page to connect · Signals only, not credit advice."}
           </div>
         </aside>
 

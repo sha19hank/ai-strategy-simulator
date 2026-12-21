@@ -300,6 +300,14 @@ function RatePageInner() {
                 {result.statement_status === "unaudited" ? " · unaudited inputs" : ""}
                 {result.rating.partial.length > 0 ? " · partial fields" : ""}.
               </p>
+              {availableFys.length === 1 && (
+                <p className="mt-1 inline-block rounded-lg border border-blue-200/70 bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] text-[var(--ink-primary)]">
+                  <strong>Single-year startup mode:</strong> ratios use <strong>closing balances</strong>.
+                  {result.rating.overall === "Insufficient evidence"
+                    ? " Individual ratios are shown below; add debt/liquidity fields (Strength pillar) to unlock an Overall signal with 1 year of data."
+                    : " Growth (YoY) unlocks once a 2nd fiscal year is added."}
+                </p>
+              )}
             </div>
 
             <div className="flex flex-wrap items-end gap-2">

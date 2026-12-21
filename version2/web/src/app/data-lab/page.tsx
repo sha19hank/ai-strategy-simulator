@@ -55,6 +55,27 @@ const FIELD_UNLOCK_HINTS: Record<string, string> = {
   rd_expense: "Unlocks R&D intensity context vs pharma average",
 };
 
+const CORE_REQUIRED_FIELDS = ["fy", "sales", "pat", "total_assets", "net_worth"] as const;
+const METADATA_COLUMNS = new Set([
+  "company_name",
+  "basis",
+  "statement_status",
+  "unit",
+  "segment",
+]);
+const VALID_UNITS = new Set(["inr_million", "inr_crore", "inr_lakh", "inr_thousand", "inr"]);
+const VALID_BASIS = new Set(["standalone", "consolidated"]);
+const VALID_STATUS = new Set(["audited", "unaudited", "provisional"]);
+const VALID_SEGMENTS = new Set([
+  "formulations_domestic",
+  "formulations_export",
+  "api",
+  "cdmo_cro",
+  "biologics",
+  "mixed",
+]);
+const CORE_PILLARS = ["profitability", "growth", "strength", "efficiency"] as const;
+
 export default function DataLabPage() {
   const [headers, setHeaders] = useState<string[]>([]);
   const [rows, setRows] = useState<Array<Record<string, string | number | null>>>([]);
@@ -65,6 +86,8 @@ export default function DataLabPage() {
   const [dryRunActive, setDryRunActive] = useState(false);
   const [likelyTransposed, setLikelyTransposed] = useState(false);
   const [unitHintNote, setUnitHintNote] = useState<string | null>(null);
+  const [autoMetaNote, setAutoMetaNote] = useState<string | null>(null);
+  const [showMetaCols, setShowMetaCols] = useState(false);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState("");
 
@@ -108,6 +131,41 @@ export default function DataLabPage() {
     } else {
       setUnitHintNote(null);
     }
+    // Auto-fill context fields when the spreadsheet includes metadata columns
+    const first = res.rows[0];
+    const detectedMeta: string[] = [];
+    if (first) {
+      const nameVal = first.company_name;
+      if (typeof nameVal === "string" && nameVal.trim()) {
+        setCompanyName(nameVal.trim());
+        detectedMeta.push("company label");
+      }
+      const unitVal = typeof first.unit === "string" ? first.unit.trim().toLowerCase() : "";
+      if (VALID_UNITS.has(unitVal)) {
+        setUnit(unitVal);
+        detectedMeta.push(`unit=${unitVal}`);
+      }
+      const basisVal = typeof first.basis === "string" ? first.basis.trim().toLowerCase() : "";
+      if (VALID_BASIS.has(basisVal)) {
+        setBasis(basisVal);
+        detectedMeta.push(`basis=${basisVal}`);
+      }
+      const stVal = typeof first.statement_status === "string" ? first.statement_status.trim().toLowerCase() : "";
+      if (VALID_STATUS.has(stVal)) {
+        setStatus(stVal);
+        detectedMeta.push(`status=${stVal}`);
+      }
+      const segVal = typeof first.segment === "string" ? first.segment.trim().toLowerCase() : "";
+      if (VALID_SEGMENTS.has(segVal)) {
+        setSegment(segVal);
+        detectedMeta.push(`segment=${segVal}`);
+      }
+    }
+    setAutoMetaNote(
+      detectedMeta.length > 0
+        ? `Auto-filled from your file: ${detectedMeta.join(", ")}.`
+        : null
+    );
   }
 
   async function handleFileSelect(file: File | null) {
@@ -216,6 +274,22 @@ export default function DataLabPage() {
   }
 
   const completenessPct = advisor ? Math.round(advisor.estimated_completeness * 100) : 0;
+  const mappedSet = new Set(
+    mappings.map((m) => m.canonical_field).filter((f): f is string => Boolean(f))
+  );
+  const missingCore = CORE_REQUIRED_FIELDS.filter((f) => !mappedSet.has(f));
+  const metaMappings = mappings.filter((m) =>
+    METADATA_COLUMNS.has(m.raw_header.trim().toLowerCase())
+  );
+  const visibleMappings = showMetaCols
+    ? mappings
+    : mappings.filter((m) => !METADATA_COLUMNS.has(m.raw_header.trim().toLowerCase()));
+  const mappedFinCount = visibleMappings.filter((m) => Boolean(m.canonical_field)).length;
+  const isSingleYear = !dryRunActive && rows.length === 1;
+  const hasSingleYrStrength =
+    mappedSet.has("total_borrowings") ||
+    (mappedSet.has("current_assets") && mappedSet.has("current_liabilities")) ||
+    (mappedSet.has("pbt") && mappedSet.has("finance_cost"));
 
   return (
     <div className="space-y-6">
@@ -311,7 +385,7 @@ export default function DataLabPage() {
 
         <Card
           title="CSV Formats & Templates"
-          subtitle="T0–T3 are NOT 4 file formats — they are progressive column layers inside ONE table."
+          subtitle="Start with the core starter columns (T0) and add extra layers inside the same spreadsheet whenever you have them."
         >
           <div className="space-y-3">
             <a
@@ -380,6 +454,42 @@ export default function DataLabPage() {
         </div>
       )}
 
+      {autoMetaNote && (
+        <div className="rounded-xl border border-teal-200/70 bg-[var(--signal-green-bg)]/70 px-4 py-2.5 text-xs text-[var(--signal-green)]">
+          {autoMetaNote}
+        </div>
+      )}
+
+      {/* Single-year / newly started company guidance */}
+      {isSingleYear && (
+        <div
+          className={`rounded-xl border px-4 py-3 text-xs leading-relaxed ${
+            hasSingleYrStrength
+              ? "border-blue-200/80 bg-[var(--accent-soft)] text-[var(--ink-primary)]"
+              : "border-amber-200 bg-[var(--signal-yellow-bg)] text-[var(--ink-primary)]"
+          }`}
+        >
+          {hasSingleYrStrength ? (
+            <>
+              <strong>Single-year company mode (1 FY):</strong> You can validate and get a real{" "}
+              <strong>Overall rating</strong> right now using <strong>closing balances</strong>{" "}
+              across Profitability, Strength &amp; Efficiency. <em>Growth (YoY)</em> unlocks once
+              you add a 2nd fiscal year.
+            </>
+          ) : (
+            <>
+              <strong>Newly started company (1 FY · T0 only):</strong> You can still validate and
+              inspect <code>ROE</code>, <code>PAT Margin</code> &amp; <code>Asset Turnover</code> on
+              a closing basis — though the overall signal needs at least <strong>3 pillars</strong>.
+              To unlock an overall G/Y/R signal with just 1 year of data, add{" "}
+              <code>total_borrowings</code>, <code>current_assets</code> /{" "}
+              <code>current_liabilities</code>, or <code>pbt</code> + <code>finance_cost</code> to
+              enable the <strong>Strength</strong> pillar.
+            </>
+          )}
+        </div>
+      )}
+
       {/* Smart Actionable Unlock Panel — ONLY shown once a file/dry-run is loaded! */}
       {mappings.length > 0 && advisor && (
         <Card
@@ -387,7 +497,7 @@ export default function DataLabPage() {
           subtitle={
             dryRunActive
               ? "Header-only dry run — zero numbers left your browser."
-              : `Mapped across ${rows.length} fiscal year(s).`
+              : `Mapped across ${rows.length} fiscal year(s)${isSingleYear ? " (closing basis)" : ""}.`
           }
           action={
             <SignalBadge
@@ -402,6 +512,19 @@ export default function DataLabPage() {
                 className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
                 style={{ width: `${completenessPct}%` }}
               />
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {CORE_PILLARS.map((pl) => {
+                const unlocked = advisor.pillars_rateable.includes(pl);
+                return (
+                  <SignalBadge
+                    key={pl}
+                    label={`${pl.charAt(0).toUpperCase()}${pl.slice(1)}${unlocked ? " ✓" : ""}`}
+                    tone={unlocked ? "green" : "neutral"}
+                  />
+                );
+              })}
             </div>
 
             {advisor.next_best_fields.length > 0 && (
@@ -425,7 +548,24 @@ export default function DataLabPage() {
 
       {/* Column Mapping & Context Confirmation */}
       {mappings.length > 0 && (
-        <Card title="2. Confirm Column Mapping & Context" subtitle="Check every suggested column match, unit, basis, and status before validating.">
+        <Card
+          title="2. Confirm Column Mapping & Context"
+          subtitle="Check every suggested column match, unit, basis, and status before validating."
+          action={
+            <div className="flex items-center gap-2">
+              <SignalBadge label={`${mappedFinCount} / ${visibleMappings.length} mapped`} tone={missingCore.length === 0 ? "green" : "yellow"} />
+              {metaMappings.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowMetaCols((v) => !v)}
+                  className="text-[11px] font-medium text-[var(--accent)] hover:underline"
+                >
+                  {showMetaCols ? "Hide metadata cols" : `Show ${metaMappings.length} metadata col(s)`}
+                </button>
+              )}
+            </div>
+          }
+        >
           <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <label className="text-xs">
               <span className="mb-1 block font-medium text-[var(--ink-secondary)]">Company label (optional)</span>
@@ -499,7 +639,7 @@ export default function DataLabPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-subtle)]">
-                {mappings.map((m) => (
+                {visibleMappings.map((m) => (
                   <tr key={m.raw_header}>
                     <td className="py-2 pr-4 font-mono text-[11px]">{m.raw_header}</td>
                     <td className="py-2 pr-4">
@@ -534,12 +674,28 @@ export default function DataLabPage() {
           </div>
 
           {!dryRunActive && (
-            <div className="mt-5 flex justify-end">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
+              <div className="text-xs">
+                {missingCore.length > 0 ? (
+                  <span className="inline-flex items-center gap-1.5 font-medium text-[var(--signal-yellow)]">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    Map required field(s) to unlock Validate:{" "}
+                    <code className="font-mono font-semibold">
+                      {missingCore.join(", ")}
+                    </code>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 font-medium text-[var(--signal-green)]">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                    All 5 core fields mapped (fy + T0) — ready to validate.
+                  </span>
+                )}
+              </div>
               <button
                 type="button"
-                disabled={busy}
+                disabled={busy || missingCore.length > 0}
                 onClick={() => void handleValidate()}
-                className="rounded-[var(--radius-control)] bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-50"
+                className="rounded-[var(--radius-control)] bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {busy ? "Validating..." : "Validate & Prepare Rating"}
               </button>
@@ -551,7 +707,7 @@ export default function DataLabPage() {
       {validation && (
         <Card
           title="3. Data Quality Report"
-          subtitle={`${validation.error_count} error(s), ${validation.warn_count} warning(s)`}
+          subtitle={`${validation.error_count} error(s), ${validation.warn_count} warning(s)${isSingleYear ? " · Single-year closing basis" : ""}`}
           action={
             validation.session_id ? (
               <button
@@ -582,22 +738,29 @@ export default function DataLabPage() {
           {validation.issues.length === 0 ? (
             <p className="text-xs text-[var(--signal-green)]">Zero validation issues detected.</p>
           ) : (
-            <ul className="space-y-2 text-xs">
-              {validation.issues.map((iss, idx) => (
-                <li
-                  key={`${iss.code}-${iss.fy ?? "all"}-${idx}`}
-                  className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2"
-                >
-                  <SignalBadge
-                    label={iss.level}
-                    tone={iss.level === "error" ? "red" : iss.level === "warn" ? "yellow" : "neutral"}
-                  />
-                  <code className="font-mono text-[11px] font-semibold">{iss.code}</code>
-                  {iss.fy && <SignalBadge label={`FY${iss.fy}`} />}
-                  <span className="text-[var(--ink-secondary)]">{iss.msg}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="space-y-3">
+              {validation.error_count > 0 && (
+                <p className="text-xs text-[var(--signal-red)]">
+                  Fix the error(s) below in your column mapping or source spreadsheet, then click <strong>Validate &amp; Prepare Rating</strong> again.
+                </p>
+              )}
+              <ul className="space-y-2 text-xs">
+                {validation.issues.map((iss, idx) => (
+                  <li
+                    key={`${iss.code}-${iss.fy ?? "all"}-${idx}`}
+                    className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2"
+                  >
+                    <SignalBadge
+                      label={iss.level}
+                      tone={iss.level === "error" ? "red" : iss.level === "warn" ? "yellow" : "neutral"}
+                    />
+                    <code className="font-mono text-[11px] font-semibold">{iss.code}</code>
+                    {iss.fy && <SignalBadge label={`FY${iss.fy}`} />}
+                    <span className="text-[var(--ink-secondary)]">{iss.msg}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </Card>
       )}
